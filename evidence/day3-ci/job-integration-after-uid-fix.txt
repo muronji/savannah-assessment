@@ -1,0 +1,26 @@
+# secure-sdlc/ci_integration.sh (with UID fix) - local run 2026-12-02T12:43:26Z, local UID 1000
+==> Render Keycloak realm and Docker secret files from .env
+rendered keycloak/rendered/realm-claims.json (mode 600, 4 client secrets from .env; values not shown)
+wrote 3 secret files to secrets/ (dir 700; values not shown)
+==> Start the stack
+ ai-proxy  Built
+ api  Built
+ apisix  Built
+ waf  Built
+==> Keycloak real-token suite
+.............................................                            [100%]
+45 passed, 151 deselected in 67.12s (0:01:07)
+==> Gateway (WAF + APISIX) suite
+............................                                             [100%]
+28 passed, 168 deselected in 3.20s
+==> AI proxy end-to-end suite
+...........                                                              [100%]
+11 passed, 185 deselected in 5.64s
+==> OWASP ZAP passive baseline through the WAF (fails on WARN or FAIL)
+Using the Automation Framework
+Total of 7 URLs
+FAIL-NEW: 0	FAIL-INPROG: 0	WARN-NEW: 0	WARN-INPROG: 0	INFO: 0	IGNORE: 0	PASS: 62
+Automation plan warnings:
+	Job spider error accessing URL http://waf:8080/ status code returned : 404 expected 200
+Integration: all suites and ZAP baseline passed
+exit=0

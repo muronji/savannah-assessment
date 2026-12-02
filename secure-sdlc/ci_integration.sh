@@ -8,6 +8,14 @@ log "Render Keycloak realm and Docker secret files from .env"
 python3 scripts/render_realm.py
 python3 scripts/render_secrets.py
 
+# Keycloak runs as UID 1000. When the runner user differs (GitHub-hosted runners: UID 1001), hand the Keycloak-only
+# secret files to UID 1000, keeping the restrictive 600/700 modes (F-035; CI run failed with keycloak "unhealthy").
+if [ "$(id -u)" != "1000" ]; then
+  log "Runner UID $(id -u) != Keycloak UID 1000: transferring Keycloak secret files to UID 1000 (modes unchanged)"
+  sudo chown 1000:1000 secrets/kc_admin_password
+  sudo chown -R 1000:1000 keycloak/rendered
+fi
+
 log "Start the stack"
 docker compose up -d --build
 for c in db keycloak api mock-llm ai-proxy apisix waf; do wait_healthy "claims-lab-$c-1" 300; done
