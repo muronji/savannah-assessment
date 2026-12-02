@@ -1,0 +1,3 @@
+# Replaces the image template /etc/nginx/templates/includes/cors.conf.template (F-024). The original rewrote EVERY 403 response, including the
+# API's and AI proxy's JSON errors, to Content-Type text/html and added Access-Control-Allow-Origin: * and permissive
+# CORS methods. This machine-to-machine API needs no CORS, so nothing is added here.

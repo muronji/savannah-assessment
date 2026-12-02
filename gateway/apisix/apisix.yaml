@@ -1,0 +1,243 @@
+# Apache APISIX standalone routes (D-010, D-018). Generated layout: one route per path+method.
+# Gateway enforces: valid Keycloak token (RS256, issuer, audience), the operation's scope, per-IP rate limits.
+# The API re-validates everything and enforces ownership (defence in depth). Unlisted paths -> 404.
+upstreams:
+  - id: claims-api
+    type: roundrobin
+    scheme: http
+    nodes: {"api:8000": 1}
+    timeout: {connect: 3, send: 10, read: 10}
+  - id: ai-proxy
+    type: roundrobin
+    scheme: http
+    nodes: {"ai-proxy:8000": 1}
+    timeout: {connect: 3, send: 15, read: 15}
+
+global_rules:
+  - id: hardening
+    plugins:
+      real-ip:
+        source: http_x_real_ip          # set by the WAF from its own remote address (clients can't spoof it)
+        trusted_addresses: ["10.89.0.10/32"]   # the WAF's fixed IP only
+      client-control:
+        max_body_size: 65536           # 64 KB: far above any valid request
+      request-id:
+        header_name: X-Request-ID
+        include_in_response: true
+        algorithm: uuid
+      proxy-rewrite:
+        headers:
+          remove: [X-Userinfo, X-Access-Token, X-Id-Token, X-Payor-Code, X-Provider-Id, X-Forwarded-User]
+
+routes:
+  - id: claims-read
+    uris: ["/api/v1/claims", "/api/v1/claims/*"]
+    methods: ["GET"]
+    upstream_id: claims-api
+    plugins:
+      openid-connect:
+        client_id: claims-api            # audience must equal this (match_with_client_id); no Keycloak client is used
+        client_secret: not-used-bearer-only-jwks-validation   # schema-required placeholder; NOT a secret (bearer-only + JWKS)
+        discovery: http://keycloak:8080/realms/claims/.well-known/openid-configuration
+        bearer_only: true
+        use_jwks: true
+        jwk_expires_in: 300
+        token_signing_alg_values_expected: RS256
+        unauth_action: deny
+        realm: claims                    # WWW-Authenticate realm (default would name the gateway product)
+        set_access_token_header: false
+        set_id_token_header: false
+        set_userinfo_header: false
+        timeout: 5
+        claim_validator:
+          issuer:
+            valid_issuers: ["http://localhost:8081/realms/claims"]
+          audience:
+            required: true
+            match_with_client_id: true
+        required_scopes: ["claims:read"]
+      limit-count:
+        count: 60
+        time_window: 60
+        key_type: var
+        key: remote_addr                  # real client IP (set by real-ip from the WAF's X-Real-IP)
+        policy: local
+        rejected_code: 429
+        rejected_msg: rate_limited                 # APISIX returns {"error_msg": "rate_limited"}
+        show_limit_quota_header: true
+  - id: claims-submit
+    uris: ["/api/v1/claims"]
+    methods: ["POST"]
+    upstream_id: claims-api
+    plugins:
+      openid-connect:
+        client_id: claims-api            # audience must equal this (match_with_client_id); no Keycloak client is used
+        client_secret: not-used-bearer-only-jwks-validation   # schema-required placeholder; NOT a secret (bearer-only + JWKS)
+        discovery: http://keycloak:8080/realms/claims/.well-known/openid-configuration
+        bearer_only: true
+        use_jwks: true
+        jwk_expires_in: 300
+        token_signing_alg_values_expected: RS256
+        unauth_action: deny
+        realm: claims                    # WWW-Authenticate realm (default would name the gateway product)
+        set_access_token_header: false
+        set_id_token_header: false
+        set_userinfo_header: false
+        timeout: 5
+        claim_validator:
+          issuer:
+            valid_issuers: ["http://localhost:8081/realms/claims"]
+          audience:
+            required: true
+            match_with_client_id: true
+        required_scopes: ["claims:submit"]
+      limit-count:
+        count: 60
+        time_window: 60
+        key_type: var
+        key: remote_addr                  # real client IP (set by real-ip from the WAF's X-Real-IP)
+        policy: local
+        rejected_code: 429
+        rejected_msg: rate_limited                 # APISIX returns {"error_msg": "rate_limited"}
+        show_limit_quota_header: true
+  - id: claims-adjudicate
+    uris: ["/api/v1/claims/*"]
+    methods: ["PATCH"]
+    upstream_id: claims-api
+    plugins:
+      openid-connect:
+        client_id: claims-api            # audience must equal this (match_with_client_id); no Keycloak client is used
+        client_secret: not-used-bearer-only-jwks-validation   # schema-required placeholder; NOT a secret (bearer-only + JWKS)
+        discovery: http://keycloak:8080/realms/claims/.well-known/openid-configuration
+        bearer_only: true
+        use_jwks: true
+        jwk_expires_in: 300
+        token_signing_alg_values_expected: RS256
+        unauth_action: deny
+        realm: claims                    # WWW-Authenticate realm (default would name the gateway product)
+        set_access_token_header: false
+        set_id_token_header: false
+        set_userinfo_header: false
+        timeout: 5
+        claim_validator:
+          issuer:
+            valid_issuers: ["http://localhost:8081/realms/claims"]
+          audience:
+            required: true
+            match_with_client_id: true
+        required_scopes: ["claims:adjudicate"]
+      limit-count:
+        count: 60
+        time_window: 60
+        key_type: var
+        key: remote_addr                  # real client IP (set by real-ip from the WAF's X-Real-IP)
+        policy: local
+        rejected_code: 429
+        rejected_msg: rate_limited                 # APISIX returns {"error_msg": "rate_limited"}
+        show_limit_quota_header: true
+  - id: providers-read
+    uris: ["/api/v1/providers", "/api/v1/providers/*"]
+    methods: ["GET"]
+    upstream_id: claims-api
+    plugins:
+      openid-connect:
+        client_id: claims-api            # audience must equal this (match_with_client_id); no Keycloak client is used
+        client_secret: not-used-bearer-only-jwks-validation   # schema-required placeholder; NOT a secret (bearer-only + JWKS)
+        discovery: http://keycloak:8080/realms/claims/.well-known/openid-configuration
+        bearer_only: true
+        use_jwks: true
+        jwk_expires_in: 300
+        token_signing_alg_values_expected: RS256
+        unauth_action: deny
+        realm: claims                    # WWW-Authenticate realm (default would name the gateway product)
+        set_access_token_header: false
+        set_id_token_header: false
+        set_userinfo_header: false
+        timeout: 5
+        claim_validator:
+          issuer:
+            valid_issuers: ["http://localhost:8081/realms/claims"]
+          audience:
+            required: true
+            match_with_client_id: true
+        required_scopes: ["providers:read"]
+      limit-count:
+        count: 60
+        time_window: 60
+        key_type: var
+        key: remote_addr                  # real client IP (set by real-ip from the WAF's X-Real-IP)
+        policy: local
+        rejected_code: 429
+        rejected_msg: rate_limited                 # APISIX returns {"error_msg": "rate_limited"}
+        show_limit_quota_header: true
+  - id: providers-register
+    uris: ["/api/v1/providers"]
+    methods: ["POST"]
+    upstream_id: claims-api
+    plugins:
+      openid-connect:
+        client_id: claims-api            # audience must equal this (match_with_client_id); no Keycloak client is used
+        client_secret: not-used-bearer-only-jwks-validation   # schema-required placeholder; NOT a secret (bearer-only + JWKS)
+        discovery: http://keycloak:8080/realms/claims/.well-known/openid-configuration
+        bearer_only: true
+        use_jwks: true
+        jwk_expires_in: 300
+        token_signing_alg_values_expected: RS256
+        unauth_action: deny
+        realm: claims                    # WWW-Authenticate realm (default would name the gateway product)
+        set_access_token_header: false
+        set_id_token_header: false
+        set_userinfo_header: false
+        timeout: 5
+        claim_validator:
+          issuer:
+            valid_issuers: ["http://localhost:8081/realms/claims"]
+          audience:
+            required: true
+            match_with_client_id: true
+        required_scopes: ["providers:write"]
+      limit-count:
+        count: 10
+        time_window: 60
+        key_type: var
+        key: remote_addr                  # real client IP (set by real-ip from the WAF's X-Real-IP)
+        policy: local
+        rejected_code: 429
+        rejected_msg: rate_limited                 # APISIX returns {"error_msg": "rate_limited"}
+        show_limit_quota_header: true
+  - id: ai-assist
+    uris: ["/api/v1/ai/assist"]
+    methods: ["POST"]
+    upstream_id: ai-proxy
+    plugins:
+      openid-connect:
+        client_id: claims-api            # audience must equal this (match_with_client_id); no Keycloak client is used
+        client_secret: not-used-bearer-only-jwks-validation   # schema-required placeholder; NOT a secret (bearer-only + JWKS)
+        discovery: http://keycloak:8080/realms/claims/.well-known/openid-configuration
+        bearer_only: true
+        use_jwks: true
+        jwk_expires_in: 300
+        token_signing_alg_values_expected: RS256
+        unauth_action: deny
+        realm: claims                    # WWW-Authenticate realm (default would name the gateway product)
+        set_access_token_header: false
+        set_id_token_header: false
+        set_userinfo_header: false
+        timeout: 5
+        claim_validator:
+          issuer:
+            valid_issuers: ["http://localhost:8081/realms/claims"]
+          audience:
+            required: true
+            match_with_client_id: true
+        required_scopes: ["ai:assist"]
+      limit-count:
+        count: 10
+        time_window: 60
+        key_type: var
+        key: remote_addr                  # real client IP (set by real-ip from the WAF's X-Real-IP)
+        policy: local
+        rejected_code: 429
+        rejected_msg: rate_limited                 # APISIX returns {"error_msg": "rate_limited"}
+        show_limit_quota_header: true
+#END

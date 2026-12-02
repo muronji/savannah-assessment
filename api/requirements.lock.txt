@@ -1,0 +1,22 @@
+# Runtime lock: generated 2026-12-01 from requirements.txt in python@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 (Python 3.12.16). Do not edit by hand.
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+cffi==2.1.1
+click==8.5.1
+cryptography==50.0.2
+fastapi==0.163.1
+h11==0.16.0
+idna==3.20
+opentelemetry-api==1.45.2
+psycopg==3.3.9
+psycopg-binary==3.3.9
+psycopg-pool==3.3.3
+pycparser==3.12
+pydantic==2.14.3
+pydantic_core==2.50.4
+PyJWT==2.15.1
+starlette==1.10.0
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+uvicorn==0.54.0

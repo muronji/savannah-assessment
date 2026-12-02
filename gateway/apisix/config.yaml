@@ -1,0 +1,43 @@
+# Apache APISIX 3.20.0 - standalone (file-driven) data plane, no etcd, no Admin API (D-010, D-018).
+apisix:
+  node_listen: 9080
+  enable_ipv6: false
+  enable_admin: false              # no Admin API: routes come only from apisix.yaml
+  enable_server_tokens: false      # don't reveal the APISIX version
+  show_upstream_status_in_response_header: false
+
+deployment:
+  role: data_plane
+  role_data_plane:
+    config_provider: yaml          # routes from conf/apisix.yaml (must end with "#END")
+
+nginx_config:
+  # F-029: APISIX's own 401 (openid-connect returns no body) became an nginx HTML page. Serve the same JSON error shape as the
+  # API instead. Applies only to responses nginx generates itself; upstream (API / AI proxy) responses pass through unchanged.
+  http_server_configuration_snippet: |
+    error_page 401 = @json_401;
+    location @json_401 {
+      internal;
+      default_type application/json;
+      add_header Cache-Control 'no-store' always;
+      return 401 '{"error":"authentication_required"}';
+    }
+  worker_processes: 2             # default is one per CPU (16 here): ~260 MB; 2 is ample for the lab
+  error_log_level: warn
+  http:
+    enable_access_log: true
+    # One JSON object per line for the SIEM. $uri excludes the query string; no headers or tokens are logged.
+    access_log_format: '{"log_source":"apisix_access","time":"$time_iso8601","request_id":"$http_x_request_id","client":"$remote_addr","method":"$request_method","uri":"$uri","status":"$status","upstream_status":"$upstream_status","request_time":"$request_time"}'
+    access_log_format_escape: json
+
+# Only the plugins this gateway uses are loaded (least functionality).
+plugins:
+  - real-ip
+  - client-control
+  - request-id
+  - openid-connect
+  - limit-count
+  - proxy-rewrite
+
+# No stream (TCP/UDP) proxying is used: load no stream plugins (removes the default set and its start-up error).
+stream_plugins: []

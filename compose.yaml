@@ -1,0 +1,248 @@
+# Healthcare Claims Platform: local lab (API foundation + Keycloak identity provider).
+# Project name 'claims-lab' keeps these resources separate from any other Compose project.
+#
+#   python3 scripts/render_realm.py                  render the Keycloak realm (secrets from .env; first time / after changes)
+#   docker compose up -d --build db keycloak api     start the database, Keycloak and the API
+#   docker compose --profile test run --rm api-tests                      run the default suite (no Keycloak needed)
+#   docker compose --profile test run --rm api-tests pytest -m keycloak   run the real-token Keycloak tests
+#
+# Networks:
+#   data     : internal only (no internet, no published ports). Database, API and tests. Keycloak is NOT on it.
+#   identity : internal only. API <-> Keycloak (JWKS) and tests <-> Keycloak (token endpoint, admin API).
+#   public   : WAF only; publishes 127.0.0.1:8080 (the ONLY API entry point, D-018).
+#   gateway  : internal. WAF (fixed 10.89.0.10) -> APISIX. Test container joins to test through the WAF.
+#   backend  : internal. APISIX -> API and AI proxy. APISIX is NOT on `data` (can't reach the database).
+#   idp-edge : lets Keycloak publish 127.0.0.1:8081 only. Not shared with the API.
+# Request path: client -> waf:8080 (ModSecurity + CRS) -> apisix:9080 (OIDC, scopes, rate limits) -> api:8000 / ai-proxy:8000
+
+name: claims-lab
+
+networks:
+  data:
+    internal: true
+  identity:
+    internal: true
+  idp-edge: {}
+  public: {}
+  gateway:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.89.0.0/24
+  backend:
+    internal: true
+  ai-internal:
+    internal: true    # AI proxy <-> mock model only
+
+# File-based secrets (D-018): rendered from .env by scripts/render_secrets.py; not visible via `docker inspect`.
+secrets:
+  pg_admin_password: { file: ./secrets/pg_admin_password }
+  pg_app_password: { file: ./secrets/pg_app_password }
+  kc_admin_password: { file: ./secrets/kc_admin_password }
+
+volumes:
+  pgdata: {}
+  keycloak-data: {}   # Keycloak dev-mode H2 database (realm state, rotated keys, events)
+  waf-audit: {}       # ModSecurity JSON audit log (no request headers or bodies)
+  mockllm-log: {}     # TEST-ONLY: prompts received by the mock model (synthetic), proves masking (D-018 #11)
+
+x-api-env: &api-env
+  DATABASE_URL: postgresql://claims_app:${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}@db:5432/claims
+  OIDC_ISSUER: ${OIDC_ISSUER:?set OIDC_ISSUER in .env}
+  OIDC_AUDIENCE: ${OIDC_AUDIENCE:?set OIDC_AUDIENCE in .env}
+  OIDC_JWKS_URL: ${OIDC_JWKS_URL:?set OIDC_JWKS_URL in .env}
+  MAX_TOKEN_LIFETIME_SECONDS: ${MAX_TOKEN_LIFETIME_SECONDS:-300}   # = Keycloak token lifespan; longer tokens rejected
+
+services:
+  db:
+    image: postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea   # PostgreSQL 16.15
+    environment:
+      POSTGRES_DB: claims
+      POSTGRES_USER: claims_admin
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_admin_password
+      APP_DB_PASSWORD_FILE: /run/secrets/pg_app_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    secrets: [pg_admin_password, pg_app_password]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./api/db/init:/docker-entrypoint-initdb.d:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U claims_admin -d claims"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  keycloak:
+    # Keycloak 26.8.2 (release 2026-11-05; image rebuilt 2026-11-19), pinned by immutable digest (D-017).
+    image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+    # Dev mode (approved): HTTP, H2 file database, realm imported on first start (skipped if it already exists).
+    # The admin password is read from a Docker secret file at start-up, so it isn't a container env var (D-018).
+    entrypoint: ["/bin/bash", "-c", "export KC_BOOTSTRAP_ADMIN_PASSWORD=\"$$(cat /run/secrets/kc_admin_password)\"; exec /opt/keycloak/bin/kc.sh \"$$@\"", "--"]
+    command: ["start-dev", "--import-realm"]
+    secrets: [kc_admin_password]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: kc-admin
+      KC_HOSTNAME: http://localhost:8081            # fixes the token issuer (iss) to the external URL
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"       # internal callers may use http://keycloak:8080
+      KC_HEALTH_ENABLED: "true"                     # /health/* on management port 9000 (not published)
+      KC_LOG_CONSOLE_OUTPUT: json                   # one JSON object per log line, for the SIEM later
+      KC_SPI_EVENTS_LISTENER_JBOSS_LOGGING_SUCCESS_LEVEL: info   # log successful CLIENT_LOGIN events too
+      KC_SPI_EVENTS_LISTENER_JBOSS_LOGGING_ERROR_LEVEL: warn
+      JAVA_OPTS_KC_HEAP: "-Xms256m -Xmx512m"
+    ports: ["127.0.0.1:8081:8080"]                  # localhost only
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - ./keycloak/rendered:/opt/keycloak/data/import:ro   # rendered realm (mode 600, git-ignored)
+    networks: [identity, idp-edge]
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  api:
+    build: { context: ./api, target: runtime }
+    image: claims-lab-api:0.2.2
+    environment: *api-env
+    # No published port (D-018): reachable only through waf -> apisix, or internally by the test container.
+    networks: [data, identity, backend]
+    depends_on:
+      db: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  api-tests:
+    profiles: [test]
+    build: { context: ./api, target: test }
+    image: claims-lab-api-tests:0.2.2
+    environment:
+      <<: *api-env
+      # Admin connection used ONLY by the test suite to reset tables and check privileges.
+      ADMIN_DATABASE_URL: postgresql://claims_admin:${POSTGRES_PASSWORD}@db:5432/claims
+      APP_DATABASE_URL: postgresql://claims_app:${APP_DB_PASSWORD}@db:5432/claims
+      # Used ONLY by the `keycloak`-marked tests (pytest -m keycloak). Never printed by the tests.
+      KC_INTERNAL_URL: http://keycloak:8080
+      API_BASE_URL: http://api:8000
+      WAF_URL: http://waf:8080
+      KC_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD}
+      KC_SECRET_PROVIDER_A: ${KC_SECRET_PROVIDER_A}
+      KC_SECRET_PROVIDER_B: ${KC_SECRET_PROVIDER_B}
+      KC_SECRET_PAYOR_A: ${KC_SECRET_PAYOR_A}
+      KC_SECRET_PAYOR_B: ${KC_SECRET_PAYOR_B}
+    networks: [data, identity, gateway]
+    volumes:
+      - waf-audit:/waf-audit:ro        # read-only: lets gateway tests verify ModSecurity audit events
+      - mockllm-log:/mock-log:ro       # read-only: lets AI tests verify what the mock model received
+    depends_on:
+      db: { condition: service_healthy }
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  ai-proxy:
+    # AI security proxy (D-012, D-018): token + ai:assist, input/output guardrails, mock model only. No database access.
+    build: { context: ./ai-proxy, target: runtime }
+    image: claims-lab-ai:0.1.0
+    environment:
+      OIDC_ISSUER: ${OIDC_ISSUER:?set OIDC_ISSUER in .env}
+      OIDC_AUDIENCE: ${OIDC_AUDIENCE:?set OIDC_AUDIENCE in .env}
+      OIDC_JWKS_URL: ${OIDC_JWKS_URL:?set OIDC_JWKS_URL in .env}
+      MAX_TOKEN_LIFETIME_SECONDS: ${MAX_TOKEN_LIFETIME_SECONDS:-300}
+      MOCK_LLM_URL: http://mock-llm:8000/v1/generate
+    networks: [backend, identity, ai-internal]
+    depends_on:
+      keycloak: { condition: service_healthy }
+      mock-llm: { condition: service_healthy }
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    restart: unless-stopped
+
+  mock-llm:
+    # Deterministic mock model (D-012). Internal only: reachable from ai-proxy, nothing else. No external AI provider.
+    image: claims-lab-ai:0.1.0
+    command: ["uvicorn", "mock_llm.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-server-header"]
+    environment:
+      MOCK_LOG_RECEIVED: "true"          # TEST-ONLY evidence log of received (masked) prompts
+      MOCK_LOG_PATH: /var/log/mock/received.jsonl
+    volumes:
+      - mockllm-log:/var/log/mock
+    networks: [ai-internal]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    restart: unless-stopped
+
+  apisix:
+    # Apache APISIX 3.20.0 (2026-11-11), pinned by digest. Standalone YAML mode: no etcd, no Admin API (D-010, D-018).
+    # Vendor image pinned by digest inside gateway/apisix/Dockerfile, plus distribution security updates (F-025).
+    build: { context: ./gateway/apisix }
+    image: claims-lab-apisix:3.20.0-u1
+    volumes:
+      - ./gateway/apisix/config.yaml:/usr/local/apisix/conf/config.yaml:ro
+      - ./gateway/apisix/apisix.yaml:/usr/local/apisix/conf/apisix.yaml:ro
+    networks: [gateway, backend, identity]
+    depends_on:
+      keycloak: { condition: service_healthy }
+      api: { condition: service_healthy }
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9080' || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  waf:
+    # ModSecurity v3 + OWASP CRS 4.30.0 (nginx), image build 2026-11-27, pinned by digest (D-018).
+    # Vendor image pinned by digest inside gateway/waf/Dockerfile, plus Alpine security updates (F-025).
+    build: { context: ./gateway/waf, dockerfile: Dockerfile }
+    image: claims-lab-waf:4.30.0-u1
+    environment:
+      BACKEND: http://apisix:9080
+      PORT: "8080"
+      PARANOIA: "1"                     # D-018: paranoia level 1, blocking
+      BLOCKING_PARANOIA: "1"
+      ANOMALY_INBOUND: "5"
+      ANOMALY_OUTBOUND: "4"
+      ALLOWED_METHODS: "GET HEAD POST PATCH OPTIONS"   # PATCH needed for claim status changes
+      MODSEC_RULE_ENGINE: "On"
+      MODSEC_REQ_BODY_LIMIT: "65536"
+      MODSEC_REQ_BODY_NOFILES_LIMIT: "65536"
+      MODSEC_AUDIT_ENGINE: RelevantOnly
+      MODSEC_AUDIT_LOG: /tmp/modsecurity/audit.json
+      MODSEC_AUDIT_LOG_FORMAT: JSON
+      MODSEC_AUDIT_LOG_TYPE: Serial
+      MODSEC_AUDIT_LOG_PARTS: AFHKZ    # no B (request headers: bearer tokens) and no C/I/J (request bodies: claim data)
+      SERVER_TOKENS: "off"
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - waf-audit:/tmp/modsecurity
+      - ./gateway/waf/cors.conf.template:/etc/nginx/templates/includes/cors.conf.template:ro   # F-024: no CORS / Content-Type rewriting on 403s
+    networks:
+      public: {}
+      gateway: { ipv4_address: 10.89.0.10 }
+    depends_on:
+      apisix: { condition: service_healthy }
+    mem_limit: 256m
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped

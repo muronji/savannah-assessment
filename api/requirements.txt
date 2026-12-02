@@ -1,0 +1,10 @@
+# Direct runtime dependencies, pinned exactly.
+# Policy (DECISIONS.md D-014): newest release that is at least 14 days old.
+# The full resolved set, including sub-dependencies, is frozen in requirements.lock.txt.
+fastapi==0.163.1
+uvicorn==0.54.0
+pydantic==2.14.3
+psycopg[binary]==3.3.9
+psycopg-pool==3.3.3
+pyjwt[crypto]==2.15.1
+cryptography==50.0.2

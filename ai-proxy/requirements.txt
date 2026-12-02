@@ -1,0 +1,7 @@
+# AI security proxy + mock model runtime dependencies, pinned exactly (same versions and 14-day policy as api/, D-014).
+fastapi==0.163.1
+uvicorn==0.54.0
+pydantic==2.14.3
+pyjwt[crypto]==2.15.1
+cryptography==50.0.2
+httpx==0.28.1
