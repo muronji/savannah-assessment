@@ -1,0 +1,40 @@
+# API container smoke test - 2026-12-01T09:39:22Z
+## Container state
+health: healthy
+user: uid=10001(app) gid=10001(app) groups=10001(app)
+read-only root fs: true  cap_drop: [ALL]
+write test: touch: cannot touch '/app/x': Read-only file system
+published ports: 8000/tcp -> 127.0.0.1:8000
+db published ports: none
+wget: bad address 'example.com'
+db can reach internet: no
+
+## HTTP checks (curl to 127.0.0.1:8000)
+GET /health                                                    -> 200  {"status":"ok"}
+GET /ready (database reachable)                                -> 200  {"status":"ready"}
+GET /docs (Swagger UI disabled by default)                     -> 404  {"error":"Not Found","request_id":"d1ffe890-9042-40a4-b7a9-fcc30de6227d"}
+GET /api/v1/claims, no token                                   -> 401  {"error":"authentication_required","request_id":"6be8ac05-9eb1-441d-a29d-c25c9d0cbb05"}
+GET /api/v1/claims, junk token (IdP not running)               -> 401  {"error":"invalid_token","request_id":"0d76b9ac-e6dc-4d7d-a2f6-922c9730f64d"}
+GET /api/v1/claims, RS256-shaped token (IdP unreachable)       -> 503  {"error":"authentication_unavailable","request_id":"53db1152-628f-4174-a6d3-9794996df3fe"}
+
+## Response headers on 401
+www-authenticate: Bearer
+x-request-id: 27a96365-c636-4476-9279-2a84e29b276b
+cache-control: no-store
+x-content-type-options: nosniff
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+
+## OpenAPI paths
+POST /api/v1/providers
+GET /api/v1/providers
+GET /api/v1/providers/{provider_id}
+POST /api/v1/claims
+GET /api/v1/claims
+GET /api/v1/claims/{claim_id}
+GET /api/v1/claims/{claim_id}/history
+PATCH /api/v1/claims/{claim_id}/status
+
+## Audit log lines emitted by the container (last 3)
+{"log_source":"claims_api_audit","ts":"2026-12-01T09:39:28.175822+00:00","request_id":"0d76b9ac-e6dc-4d7d-a2f6-922c9730f64d","client_ip":"172.19.0.1","method":"GET","path":"/api/v1/claims","action":"auth.authenticate","outcome":"deny","http_status":401,"reason":"invalid_token","client_id":null,"org_type":null,"provider_id":null,"payor_code":null,"resource_id":null}
+{"log_source":"claims_api_audit","ts":"2026-12-01T09:39:28.303121+00:00","request_id":"53db1152-628f-4174-a6d3-9794996df3fe","client_ip":"172.19.0.1","method":"GET","path":"/api/v1/claims","action":"auth.authenticate","outcome":"error","http_status":503,"reason":"jwks_unavailable","client_id":null,"org_type":null,"provider_id":null,"payor_code":null,"resource_id":null}
+{"log_source":"claims_api_audit","ts":"2026-12-01T09:39:28.314547+00:00","request_id":"27a96365-c636-4476-9279-2a84e29b276b","client_ip":"172.19.0.1","method":"GET","path":"/api/v1/claims","action":"auth.authenticate","outcome":"deny","http_status":401,"reason":"missing_token","client_id":null,"org_type":null,"provider_id":null,"payor_code":null,"resource_id":null}

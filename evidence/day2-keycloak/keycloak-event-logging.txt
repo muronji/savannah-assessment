@@ -1,0 +1,13 @@
+# Keycloak JSON event logging and log secret check (2026-12-02)
+
+Keycloak log lines that are JSON: 222; event lines (logger org.keycloak.events): 161
+event types: {'CLIENT_LOGIN': 71, 'CLIENT_LOGIN_ERROR': 18, 'LOGIN_ERROR': 2, 'CODE_TO_TOKEN_ERROR': 2, 'OAUTH': 2, 'LOGIN': 38}
+
+example CLIENT_LOGIN (level INFO):
+  type="CLIENT_LOGIN", realmId="f8302d60-ec2c-4bfb-bd09-60ebd23ec387", realmName="claims", clientId="provider-a", userId="46845c82-5b9a-4acf-bf50-f880536f5286", ipAddress="<ip>", token_id="trrtcc:8d4c1fe0-3c0e-9fdb-692a-c6e4aea5e185", grant_type="client_credentials", scope="providers:read claims:submit claims:read", client_auth_me
+
+example CLIENT_LOGIN_ERROR (level WARN):
+  type="CLIENT_LOGIN_ERROR", realmId="f8302d60-ec2c-4bfb-bd09-60ebd23ec387", realmName="claims", clientId="payor-a", userId="null", ipAddress="<ip>", error="invalid_client_credentials", grant_type="client_credentials"
+
+secret values present in Keycloak logs: 0 | in API logs: 0
+bearer tokens present in API logs: 0

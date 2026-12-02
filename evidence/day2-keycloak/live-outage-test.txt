@@ -1,0 +1,24 @@
+# Live Keycloak outage test against the running API container - 2026-12-02T06:33:56Z
+# Tokens and secrets are never printed. Keycloak is STOPPED (not removed) and then started again.
+
+Keycloak up    : valid real token                -> (200, 'ok')
+               : docker compose stop keycloak   -> exited
+Keycloak DOWN  : new token request               -> [NOT VERIFIED in this run: probe bug printed a fixed string; re-checked separately below]
+Keycloak DOWN  : valid token, key already cached -> (200, 'ok')  (trusted key from the API's 5-min JWKS cache)
+Keycloak DOWN  : unknown kid (refresh needed)    -> (503, 'authentication_unavailable')
+Keycloak DOWN  : unknown kid after 31 s cooldown -> (503, 'authentication_unavailable')  (refresh attempted; IdP unreachable)
+               : docker compose start keycloak  -> healthy
+Keycloak up    : new real token                  -> (200, 'ok')
+Keycloak up    : unknown kid                     -> (401, 'invalid_token')
+
+API audit events during the test (last 6, selected fields):
+   {'action': 'claim.list', 'outcome': 'success', 'http_status': 200, 'reason': None, 'client_id': 'provider-a'}
+   {'action': 'claim.list', 'outcome': 'success', 'http_status': 200, 'reason': None, 'client_id': 'provider-a'}
+   {'action': 'auth.authenticate', 'outcome': 'error', 'http_status': 503, 'reason': 'jwks_unavailable', 'client_id': None}
+   {'action': 'auth.authenticate', 'outcome': 'error', 'http_status': 503, 'reason': 'jwks_unavailable', 'client_id': None}
+   {'action': 'claim.list', 'outcome': 'success', 'http_status': 200, 'reason': None, 'client_id': 'provider-a'}
+   {'action': 'auth.authenticate', 'outcome': 'deny', 'http_status': 401, 'reason': 'invalid_token', 'client_id': None}
+
+## Re-check (separate run, 2026-12-02T06:35:12Z): token endpoint while Keycloak is stopped
+keycloak state: exited ; curl POST token endpoint -> http_code=000 exit=7 (000 + non-zero exit = connection refused/no response)
+keycloak after start: healthy

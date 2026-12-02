@@ -1,0 +1,11 @@
+# API container smoke test after image change - 2026-12-01T12:00:58Z
+image: claims-lab-api:0.2.0  health: healthy
+OS/python: Debian GNU/Linux 13 (trixie) Python 3.12.16 
+pip present: no
+user: uid=10001(app) gid=10001(app) groups=10001(app)
+read-only root fs: true  cap_drop: [ALL]
+published ports: 8000/tcp -> 127.0.0.1:8000   db published: none
+GET /health                                                -> 200  {"status":"ok"}
+GET /ready                                                 -> 200  {"status":"ready"}
+GET /api/v1/claims, no token                               -> 401  {"error":"authentication_required","request_id":"6934a8e2-955e-4273-863a-07bd23dbb5bf"}
+GET /api/v1/claims, RS256-shaped token (no IdP yet)        -> 503  {"error":"authentication_unavailable","request_id":"2c655db2-0ec2-4bca-92b0-6ab5c72a7c6e"}

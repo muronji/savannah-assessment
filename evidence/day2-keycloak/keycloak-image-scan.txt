@@ -1,0 +1,13 @@
+# Trivy 0.76.2 vulnerability scan: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e...ba38b3 (via docker save, 20 min timeout)
+# First attempt hit Trivy's default 5-minute analysis timeout (Java libraries); re-run with --timeout 20m.
+OS: {'Family': 'redhat', 'Name': '9.9'} 
+
+/out/kc.tar (redhat 9.9)                                     (os-pkgs) vulns=65 C=0 H=4 M=29 L=32 fixable=9
+    HIGH     CVE-2026-91403     java-21-openjdk-headless                      1:21.0.13.1.2-1.2.el9  -> no fix
+    HIGH     CVE-2026-119373    sqlite-libs                                   3.34.1-11.el9_8        -> 3.34.1-12.el9_9
+    HIGH     CVE-2026-119379    sqlite-libs                                   3.34.1-11.el9_8        -> 3.34.1-12.el9_9
+    HIGH     CVE-2026-119586    sqlite-libs                                   3.34.1-11.el9_8        -> 3.34.1-12.el9_9
+Java                                                         (lang-pkgs) vulns=6 C=0 H=1 M=4 L=1 fixable=6
+    HIGH     CVE-2026-102554    com.google.guava:guava                        33.6.0-jre             -> 33.7.2
+
+TOTAL: 71 (CRITICAL 0, HIGH 5, MEDIUM 33, LOW 33); with a fixed version: 15

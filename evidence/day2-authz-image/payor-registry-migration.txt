@@ -1,0 +1,22 @@
+# Payor registry (F-003) - database migration evidence (2026-12-01)
+
+## Pre-check on the existing lab database (before migrating)
+claims present: 0, distinct payor codes: none
+
+## Migration: api/db/migrations/001-payor-registry.sql, run as claims_admin in one transaction
+First run : BEGIN / CREATE TABLE / INSERT 0 2 / DO / GRANT / COMMIT
+Second run: BEGIN / CREATE TABLE (NOTICE: relation "payors" already exists, skipping) / INSERT 0 0 / DO / GRANT / COMMIT
+-> idempotent: re-running changes nothing
+
+## Result
+payors: PAYOR-SYN-001 Synthetic Payor Alpha | PAYOR-SYN-002 Synthetic Payor Beta
+claims foreign keys:
+  claims_payor_code_fkey  FOREIGN KEY (payor_code) REFERENCES payors(code)
+  claims_provider_id_fkey FOREIGN KEY (provider_id) REFERENCES providers(id)
+claims_app privileges on payors: SELECT only
+
+## Fresh-install equivalence
+Throwaway postgres:16-alpine@sha256:721873c3... (no network, no volume) initialised from api/db/init/*:
+  01-schema.sql, 02-app-role.sh, 03-seed.sql ran without errors; 2 providers, 2 payors.
+pg_dump --schema-only of the fresh database vs the migrated lab database:
+  identical, apart from pg_dump's per-run random '\restrict <token>' / '\unrestrict <token>' lines.

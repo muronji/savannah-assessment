@@ -1,0 +1,35 @@
+# Container image hygiene - assessment and re-scan (2026-12-01)
+# Scanner: Trivy 0.76.2 (aquasec/trivy@sha256:8f6bb947...); images scanned via 'docker save' (no Docker socket mounted)
+
+## 1. Base image options (OS packages only)
+| Option                                           | Debian | Python  | OS vulns | CRIT | HIGH | MED | LOW | UNK | Fixable |
+| python:3.12-slim-bookworm @44cf1793 (Day 1 base) | 12     | 3.12.16 |   386    |  2   | 100  | 155 | 118 | 11  |   11    |
+| same + apt-get upgrade                           | 12     | 3.12.16 |   375    |  2   |  94  | 150 | 118 | 11  |    0    |
+| python:3.12-slim-trixie @5b5fe805 (no upgrade)   | 13     | 3.12.16 |   229    |  0   |  54  |  80 |  84 | 11  |    3    |
+No newer bookworm digest existed on 2026-12-01 (the tag still resolved to @44cf1793).
+Decision D-015: trixie @5b5fe805 + apt-get upgrade in the base stage; pip removed from the runtime stage.
+
+## 2. Runtime image before vs after
+| Image                | Base             | pip in image | OS vulns (C/H/M/L/U)   | OS fixable | Python-pkg vulns |
+| claims-lab-api:0.1.0 | bookworm         | yes (25.0.1) | 386 (2/100/155/118/11) | 11         | 6 (all pip)      |
+| claims-lab-api:0.2.0 | trixie + upgrade | NO           | 226 (0/53/80/84/9)      | 0          | 0                |
+pip removal verified: 'python -m pip' -> 'No module named pip'; ensurepip absent; all app imports OK; container healthy.
+
+## 3. Remaining HIGH findings in libraries the running API loads (/proc/1/maps)
+  libssl3t64  CVE-2026-107494  status=fix_deferred fix=none | openssl: OpenSSL: Denial of Service via unbounded QUIC frame queueing
+  libssl3t64  CVE-2026-124709  status=fix_deferred fix=none | openssl: openssl: Denial of Service via memory leak in QUIC stream handling
+  libuuid1    CVE-2026-76642   status=affected fix=none | util-linux: util-linux: failed external mount helper still runs privileged 
+  libuuid1    CVE-2026-78408   status=affected fix=none | util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration a
+  libuuid1    CVE-2026-78409   status=affected fix=none | util-linux: util-linux: X-mount.subdir detached-tree resolution can escape 
+  libuuid1    CVE-2026-78410   status=affected fix=none | util-linux: util-linux: restricted bind mounts do not pin the source, allow
+Assessment: the OpenSSL items concern QUIC, which Python's ssl module and libpq connections here do not use; the libuuid1
+items are util-linux mount/nsenter tool bugs reported against every binary package of that source package. No Debian
+fix exists. Accepted residual risk; re-scan on every rebuild. All other HIGH findings are in packages the API process
+does not load (util-linux tools, login, sqlite, ncurses, perl-base, systemd libs).
+
+## 4. Re-scan of changed source (after the F-002/F-003 code changes)
+Gitleaks v8.30.1 : 2 findings, all in ['.env'] (git-ignored; values redacted)
+Bandit 1.9.4     : 2 x ['B608'] in api/app/routers/claims.py (F-008 false positive; not changed, not approved)
+Semgrep 1.185.0  : Ran 194 rules on 24 files: 0 findings
+pip-audit 2.10.1 : 2/2 lock files: 'No known vulnerabilities found'
+Trivy fs         : 0 findings (vuln + misconfig + secret); requirements.lock.txt still not parsed (F-009)

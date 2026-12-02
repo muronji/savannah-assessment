@@ -1,0 +1,21 @@
+# Bedrock single invocation test - 2026-12-01 (owner-approved, exactly one attempt, no retry)
+Region: us-east-1   Model: amazon.nova-micro-v1:0   API: bedrock-runtime InvokeModel
+Retries disabled: AWS_MAX_ATTEMPTS=1 (CLI confirms 'reached max retries: 0')
+Window (UTC): 2026-12-01T09:09:26Z - 09:09:29Z
+
+## Pre-checks (read-only)
+get-foundation-model-availability: authorizationStatus=NOT_AUTHORIZED, agreement=AVAILABLE, entitlement=AVAILABLE, region=AVAILABLE (same NOT_AUTHORIZED for 7 models checked)
+iam simulate-principal-policy (IAM only, ignores SCPs): bedrock:InvokeModel=allowed, bedrock:Converse=explicitDeny
+Price List API (us-east-1 on-demand): input USD 0.000035 / 1K tokens, output USD 0.00014 / 1K tokens
+
+## Request body (synthetic)
+{"schemaVersion":"messages-v1","messages":[{"role":"user","content":[{"text":"In one short sentence, what is a synthetic insurance claim used for in software testing?"}]}],"inferenceConfig":{"maxTokens":50,"temperature":0.2}}
+
+## Result
+exit code: 254
+aws: [ERROR]: An error occurred (AccessDeniedException) when calling the InvokeModel operation (reached max retries: 0): Your account is currently being verified. Verification normally takes less than 2 hours. Until your account is verified, you may not have access to this operation. If you are still receiving this message after more than 2 hours, please let us know by writing to aws-verification@amazon.com. We appreciate your patience.
+Additional error details:
+message: Your account is currently being verified. Verification normally takes less than 2 hours. Until your account is verified, you may not have access to this operation. If you are still receiving this message after more than 2 hours, please let us know by writing to aws-verification@amazon.com. We appreciate your patience.
+
+Response body: none. Tokens consumed: 0. Estimated cost: USD 0.00 (request denied; denied requests are not billed).
+If it had succeeded: ~25 input + <=50 output tokens = about USD 0.000008.

@@ -1,0 +1,62 @@
+# AWS Budget - created 2026-12-01 (owner-approved). Account and email masked.
+## Budget definition (as submitted)
+{
+  "BudgetName": "savannah-assessment-monthly-cost",
+  "BudgetLimit": {"Amount": "10.00", "Unit": "USD"},
+  "TimeUnit": "MONTHLY",
+  "BudgetType": "COST",
+  "CostTypes": {"IncludeTax": true, "IncludeSubscription": true, "UseBlended": false, "IncludeRefund": false, "IncludeCredit": false, "IncludeUpfront": true, "IncludeRecurring": true, "IncludeOtherSubscription": true, "IncludeSupport": true, "IncludeDiscount": true, "UseAmortized": false}
+}
+
+## Notifications (as submitted, email masked)
+[
+    {
+        "Notification": {
+            "NotificationType": "ACTUAL",
+            "ComparisonOperator": "GREATER_THAN",
+            "Threshold": 50,
+            "ThresholdType": "PERCENTAGE"
+        },
+        "Subscribers": [
+            {
+                "SubscriptionType": "EMAIL",
+                "Address": "m*******@gmail.com"
+            }
+        ]
+    },
+    {
+        "Notification": {
+            "NotificationType": "ACTUAL",
+            "ComparisonOperator": "GREATER_THAN",
+            "Threshold": 80,
+            "ThresholdType": "PERCENTAGE"
+        },
+        "Subscribers": [
+            {
+                "SubscriptionType": "EMAIL",
+                "Address": "m*******@gmail.com"
+            }
+        ]
+    },
+    {
+        "Notification": {
+            "NotificationType": "FORECASTED",
+            "ComparisonOperator": "GREATER_THAN",
+            "Threshold": 100,
+            "ThresholdType": "PERCENTAGE"
+        },
+        "Subscribers": [
+            {
+                "SubscriptionType": "EMAIL",
+                "Address": "m*******@gmail.com"
+            }
+        ]
+    }
+]
+
+## Verification after create (describe-budget / describe-notifications-for-budget)
+savannah-assessment-monthly-cost  COST  MONTHLY  10.0 USD  start 2026-12-01  actual spend 0.0
+ACTUAL     > 50%  -> EMAIL m*******@gmail.com
+ACTUAL     > 80%  -> EMAIL m*******@gmail.com
+FORECASTED > 100% -> EMAIL m*******@gmail.com
+Stored address equals the owner-approved address: yes. Total budgets in account: 1. No SNS topic created (SNS is SCP-denied).

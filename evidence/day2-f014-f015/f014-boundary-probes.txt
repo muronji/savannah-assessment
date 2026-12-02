@@ -1,0 +1,21 @@
+# F-014 option (c) boundary verification - 2026-12-01T13:23:04Z
+# Real app + lab DB, image claims-lab-api-tests:0.2.0; tokens signed with in-memory test key (Keycloak not integrated)
+
+[B2] PASS  payor WITHOUT providers:write cannot register  -> 403
+[B4] PASS  body field 'payor_code' (impersonation attempt) rejected  -> 422
+[B4] PASS  body field 'registered_by' (impersonation attempt) rejected  -> 422
+[B4] PASS  body field 'provider_id' (impersonation attempt) rejected  -> 422
+[B1] PASS  payor 1 with providers:write registers a provider (intended capability)  -> 201
+[B1] INFO  stored registered_by = 'payor-system' (token client ID, not taken from the body); payor_code is NOT stored on the provider record
+[B3] PASS  registration audited with payor identity from the token  -> payor_code=PAYOR-SYN-001 resource_id matches=True
+[B3] PASS  denied registration attempt also audited  -> reason=insufficient_scope:providers:write
+[B5] PASS  new provider submits a claim addressed to payor 2  -> 201
+[B5] PASS  onboarding payor 1 CANNOT read that provider's claim to payor 2  -> 404
+[B5] PASS  ...nor its history  -> 404
+[B5] PASS  ...and payor 1's claim list excludes it  -> 0 claims listed
+[B5] PASS  ...and payor 1 cannot adjudicate it  -> 404
+[B5] PASS  control: addressee payor 2 can read it  -> 200
+[B6] INFO  payor 2 (did not onboard) reads the new provider record -> 200  (directory is global: no provider-payor network table)
+[B6] INFO  new provider submitted to payor 2, which never onboarded it -> 201  (any registered provider may claim against any registered payor)
+
+SUMMARY: 13/13 boundary checks passed; INFO lines describe proof-of-concept limitations (B1 attribution, B6 network)

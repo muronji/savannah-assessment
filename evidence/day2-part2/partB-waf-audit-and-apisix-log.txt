@@ -1,0 +1,20 @@
+# ModSecurity audit log: blocked (interrupted) transactions, last gateway run (parts AFHKZ: no request headers or bodies)
+# 920350 (numeric Host header, warning only) omitted from the rule list for readability.
+07:27:35 | POST  /api/v1/claims?t=636fa9e26acb                                                              | 403 | rules (request-body limit reject)
+07:27:35 | POST  /api/v1/claims?t=e16171534db7                                                              | 400 | rules 200002
+07:28:09 | GET   /api/v1/claims?t=ea526668eb60&q=1%27%20OR%20%271%27%3D%271                                 | 403 | rules 942100,949110
+07:28:09 | POST  /api/v1/claims?t=a23c9e361e64                                                              | 403 | rules 942100,949110
+07:28:09 | GET   /api/v1/claims?t=e1a5661c0f55&n=%3Cscript%3Ealert(1)%3C%2Fscript%3E                        | 403 | rules 941100,941110,941160,941390,949110
+07:28:09 | GET   /api/v1/claims?t=c267492e04b5&f=..%2F..%2F..%2Fetc%2Fpasswd                                | 403 | rules 930100,930110,930110,930120,932160,949110
+07:28:09 | GET   /api/v1/claims?t=372abd67bff9&c=%3Bcat%20%2Fetc%2Fpasswd                                   | 403 | rules 930120,932160,949110
+07:28:09 | GET   /api/v1/claims?t=6db5cabeb426                                                              | 403 | rules 944150,949110
+07:28:09 | GET   /api/v1/claims?t=29aa4c79fba4                                                              | 403 | rules 913100,949110
+07:28:09 | POST  /api/v1/claims?t=9a8055d74d25                                                              | 403 | rules (request-body limit reject)
+07:28:09 | POST  /api/v1/claims?t=d3abd984bf10                                                              | 400 | rules 200002
+
+total interrupted transactions in audit log: 30
+
+# APISIX JSON access log sample (path only: no query strings, headers or tokens)
+{"log_source":"apisix_access","time":"2026-12-02T07:28:10+00:00","request_id":"297570da-7a55-4af5-9566-71bb40c2fe32","client":"10.89.0.3","method":"GET","uri":"/api/v1/providers","status":"200","upstream_status":"200","request_time":"0.003"}
+{"log_source":"apisix_access","time":"2026-12-02T07:28:10+00:00","request_id":"fd5f9a46-f9d9-47de-8b57-19e0131c66c9","client":"10.89.0.3","method":"GET","uri":"/api/v1/providers","status":"200","upstream_status":"200","request_time":"0.003"}
+{"log_source":"apisix_access","time":"2026-12-02T07:28:10+00:00","request_id":"e39caff9-178f-4951-99fe-9b40cd09ba76","client":"10.89.0.3","method":"GET","uri":"/api/v1/providers","status":"429","upstream_status":"","request_time":"0.000"}

@@ -1,0 +1,12 @@
+# Day 2 Part 2 regression (2026-12-02T07:59:42Z) - images: api 0.2.1, ai 0.1.0, apisix 3.20.0-u1, waf 4.30.0-u1; Keycloak 26.8.2
+
+## 1. Default suite
+====================== 112 passed, 84 deselected in 2.88s ======================
+## 2. Keycloak real-token suite
+================ 45 passed, 151 deselected in 67.37s (0:01:07) =================
+## 3. Gateway suite (APISIX restarted first: resets in-memory rate counters)
+====================== 28 passed, 168 deselected in 3.18s ======================
+## 4. AI end-to-end suite (APISIX restarted first)
+====================== 11 passed, 185 deselected in 5.62s ======================
+## 5. AI proxy unit/app suite
+64 passed in 0.54s

@@ -1,0 +1,14 @@
+# OWASP ZAP 2.17.0 (zaproxy/zap-stable@sha256:9624669d...) - 2026-12-02
+
+## baseline.json: Passive baseline THROUGH the WAF (gateway network) -> APISIX -> API; target /api/v1/claims; real provider-a token
+site http://waf:8080: alerts=0
+
+## apiscan.json: ACTIVE API scan DIRECTLY against the API (backend network) from /openapi.json; real payor-a token; max 4 min
+site http://api:8000: alerts=1
+  [Informational (High)] A Client Error response code was returned by the server (pluginid 100000) instances=34
+
+Baseline console: FAIL-NEW 0, WARN-NEW 0, INFO 0, PASS 62
+API scan console: imported URLs 12, total URLs 48; FAIL-NEW 0, WARN-NEW 0, INFO 0, PASS 114
+Database before/after active scan: claims 0 -> 0, providers 2 -> 2. API 500s/unhandled errors during scan: 0.
+Coverage limits: the baseline only sees one routed URL (no OpenAPI exposed through the gateway); the active scan
+used one token (payor-a) for <=4 min and doesn't test multi-tenant logic (covered by the BOLA test suites instead).

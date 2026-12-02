@@ -1,0 +1,95 @@
+# Run 2/3: Keycloak real-token suite (A tokens, B authz, C validation, D rotation) - 2026-12-02T06:35:31Z
+# Keycloak 26.8.2 @sha256:7e66a96e...; all JWTs redacted; secrets never printed
+ Container claims-lab-db-1  Running
+/usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /usr/local/bin/python3.12
+rootdir: /app
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 156 items / 111 deselected / 45 selected
+
+tests/test_keycloak_authz.py::test_providers_cannot_read_each_others_claims {"log_source":"claims_api_audit","ts":"2026-12-02T06:35:34.266497+00:00","request_id":"c1fa3a8a-06e5-45c1-b2bd-ecec6db0c0a0","client_ip":"testclient","method":"POST","path":"/api/v1/claims","action":"claim.submit","outcome":"success","http_status":201,"reason":null,"client_id":"provider-a","org_type":"provider","provider_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","payor_code":null,"resource_id":"00d9c4c1-a475-42da-8557-892b8b3edfa7"}
+PASSED
+tests/test_keycloak_authz.py::test_payors_see_only_claims_addressed_to_them {"log_source":"claims_api_audit","ts":"2026-12-02T06:35:34.329363+00:00","request_id":"0cfecce8-25a0-419b-923f-99bc114f4796","client_ip":"testclient","method":"POST","path":"/api/v1/claims","action":"claim.submit","outcome":"success","http_status":201,"reason":null,"client_id":"provider-a","org_type":"provider","provider_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","payor_code":null,"resource_id":"98e1f546-d9e1-4faa-8323-eeada5c60bd3"}
+PASSED
+tests/test_keycloak_authz.py::test_cross_role_operations_are_refused_by_scope[provider-a-patch-status-body0-insufficient_scope:claims:adjudicate] {"log_source":"claims_api_audit","ts":"2026-12-02T06:35:34.393997+00:00","request_id":"760c1ea6-9c84-477c-8b9f-ccc92d8eeffb","client_ip":"testclient","method":"POST","path":"/api/v1/claims","action":"claim.submit","outcome":"success","http_status":201,"reason":null,"client_id":"provider-a","org_type":"provider","provider_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","payor_code":null,"resource_id":"dc4730d7-1189-42d1-aaa3-1ff6122c271a"}
+PASSED
+tests/test_keycloak_authz.py::test_cross_role_operations_are_refused_by_scope[provider-b-post-providers-provider-insufficient_scope:providers:write] {"log_source":"claims_api_audit","ts":"2026-12-02T06:35:34.439932+00:00","request_id":"18b07089-fa09-4d41-92c0-a71b9a401f2f","client_ip":"testclient","method":"POST","path":"/api/v1/claims","action":"claim.submit","outcome":"success","http_status":201,"reason":null,"client_id":"provider-a","org_type":"provider","provider_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","payor_code":null,"resource_id":"59d4190d-46e9-4660-a420-b720e866532a"}
+PASSED
+tests/test_keycloak_authz.py::test_cross_role_operations_are_refused_by_scope[payor-a-post-claims-claim-insufficient_scope:claims:submit] {"log_source":"claims_api_audit","ts":"2026-12-02T06:35:34.483682+00:00","request_id":"ebc28a0f-d19c-447c-87be-556b7e180f36","client_ip":"testclient","method":"POST","path":"/api/v1/claims","action":"claim.submit","outcome":"success","http_status":201,"reason":null,"client_id":"provider-a","org_type":"provider","provider_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","payor_code":null,"resource_id":"11868c63-7a0f-4ea0-99c8-46f8b4ac6f2b"}
+PASSED
+tests/test_keycloak_authz.py::test_cross_role_operations_are_refused_by_scope[payor-b-post-claims-claim-insufficient_scope:claims:submit] {"log_source":"claims_api_audit","ts":"2026-12-02T06:35:34.530296+00:00","request_id":"c561bcbf-8969-4117-978d-9e0364251fb1","client_ip":"testclient","method":"POST","path":"/api/v1/claims","action":"claim.submit","outcome":"success","http_status":201,"reason":null,"client_id":"provider-a","org_type":"provider","provider_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","payor_code":null,"resource_id":"57a491f3-7961-4a64-97b4-daed1a88993e"}
+PASSED
+tests/test_keycloak_authz.py::test_payor_onboarding_works_and_is_attributed_to_the_real_client {"log_source":"claims_api_audit","ts":"2026-12-02T06:35:34.571680+00:00","request_id":"2b081b10-7790-454c-be55-7d6bf3c4a9d2","client_ip":"testclient","method":"POST","path":"/api/v1/providers","action":"provider.register","outcome":"success","http_status":201,"reason":null,"client_id":"payor-b","org_type":"payor","provider_id":null,"payor_code":"PAYOR-SYN-002","resource_id":"842fe44f-4314-4642-b33c-b538e041c753"}
+PASSED
+tests/test_keycloak_authz.py::test_identity_fields_in_body_cannot_override_token_identity PASSED
+tests/test_keycloak_authz.py::test_live_api_container_enforces_isolation_with_real_tokens PASSED
+tests/test_keycloak_rotation.py::test_rotated_signing_key_is_accepted_without_restart_and_untrusted_keys_never_are {"log_source":"claims_api_audit","ts":"2026-12-02T06:35:35.034944+00:00","request_id":"01e15939-07da-4490-b10d-3c6fc8611e4b","client_ip":"testclient","method":"GET","path":"/api/v1/claims","action":"claim.list","outcome":"success","http_status":200,"reason":null,"client_id":"provider-a","org_type":"provider","provider_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","payor_code":null,"resource_id":null}
+
+ROTATION TIMELINE:
+  t+0s old kid accepted (JWKS fetched)
+  t+1s new kid refused during 30s refresh cooldown (401)
+  t+31s new kid accepted after JWKS refresh, no restart (200)
+  forged token reusing the new kid refused (401)
+  running API container accepted the new kid without restart (200)
+  rotation key deleted; original key active again
+  fresh API instance refuses tokens signed by the deleted key (401)
+PASSED
+tests/test_keycloak_tokens.py::test_each_client_gets_a_correct_rs256_token[payor-a] PASSED
+tests/test_keycloak_tokens.py::test_each_client_gets_a_correct_rs256_token[payor-b] PASSED
+tests/test_keycloak_tokens.py::test_each_client_gets_a_correct_rs256_token[provider-a] PASSED
+tests/test_keycloak_tokens.py::test_each_client_gets_a_correct_rs256_token[provider-b] PASSED
+tests/test_keycloak_tokens.py::test_wrong_client_secret_is_rejected[payor-a] PASSED
+tests/test_keycloak_tokens.py::test_wrong_client_secret_is_rejected[payor-b] PASSED
+tests/test_keycloak_tokens.py::test_wrong_client_secret_is_rejected[provider-a] PASSED
+tests/test_keycloak_tokens.py::test_wrong_client_secret_is_rejected[provider-b] PASSED
+tests/test_keycloak_tokens.py::test_unknown_client_is_rejected PASSED
+tests/test_keycloak_tokens.py::test_clients_cannot_obtain_unassigned_scopes[provider-a-claims:adjudicate providers:write] PASSED
+tests/test_keycloak_tokens.py::test_clients_cannot_obtain_unassigned_scopes[provider-b-claims:adjudicate] PASSED
+tests/test_keycloak_tokens.py::test_clients_cannot_obtain_unassigned_scopes[payor-a-claims:submit] PASSED
+tests/test_keycloak_tokens.py::test_clients_cannot_obtain_unassigned_scopes[payor-b-claims:submit email profile roles] PASSED
+tests/test_keycloak_tokens.py::test_interactive_and_user_grants_are_disabled[password] PASSED
+tests/test_keycloak_tokens.py::test_interactive_and_user_grants_are_disabled[authorization_code] PASSED
+tests/test_keycloak_tokens.py::test_interactive_and_user_grants_are_disabled[device_code] PASSED
+tests/test_keycloak_tokens.py::test_tokens_from_different_clients_are_distinct_organisations PASSED
+tests/test_keycloak_validation.py::test_valid_real_token_is_accepted_control {"log_source":"claims_api_audit","ts":"2026-12-02T06:36:06.585525+00:00","request_id":"fae43196-2590-4e09-898a-c6069e381cad","client_ip":"testclient","method":"GET","path":"/api/v1/claims","action":"claim.list","outcome":"success","http_status":200,"reason":null,"client_id":"provider-a","org_type":"provider","provider_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","payor_code":null,"resource_id":null}
+PASSED
+tests/test_keycloak_validation.py::test_tampered_real_token_is_rejected[impersonate-org] {"log_source":"claims_api_audit","ts":"2026-12-02T06:36:06.627658+00:00","request_id":"981c3a90-f718-42e9-9ff5-fda1e1fa8003","client_ip":"testclient","method":"GET","path":"/api/v1/claims","action":"auth.authenticate","outcome":"deny","http_status":401,"reason":"invalid_token","client_id":null,"org_type":null,"provider_id":null,"payor_code":null,"resource_id":null}
+PASSED
+tests/test_keycloak_validation.py::test_tampered_real_token_is_rejected[escalate-scope] {"log_source":"claims_api_audit","ts":"2026-12-02T06:36:06.667626+00:00","request_id":"c4860e5b-8f34-41dc-a4ec-1c2e4b52b9b8","client_ip":"testclient","method":"GET","path":"/api/v1/claims","action":"auth.authenticate","outcome":"deny","http_status":401,"reason":"invalid_token","client_id":null,"org_type":null,"provider_id":null,"payor_code":null,"resource_id":null}
+PASSED
+tests/test_keycloak_validation.py::test_tampered_real_token_is_rejected[extend-expiry] {"log_source":"claims_api_audit","ts":"2026-12-02T06:36:06.708730+00:00","request_id":"d1dd1ec9-7ec6-4e57-8b7c-40f7b2823433","client_ip":"testclient","method":"GET","path":"/api/v1/claims","action":"auth.authenticate","outcome":"deny","http_status":401,"reason":"invalid_token","client_id":null,"org_type":null,"provider_id":null,"payor_code":null,"resource_id":null}
+PASSED
+tests/test_keycloak_validation.py::test_unsigned_alg_none_token_is_rejected {"log_source":"claims_api_audit","ts":"2026-12-02T06:36:06.747366+00:00","request_id":"20b73746-966f-427d-94c6-5715980d97db","client_ip":"testclient","method":"GET","path":"/api/v1/claims","action":"auth.authenticate","outcome":"deny","http_status":401,"reason":"invalid_token","client_id":null,"org_type":null,"provider_id":null,"payor_code":null,"resource_id":null}
+PASSED
+tests/test_keycloak_validation.py::test_hs256_confusion_with_keycloak_public_key_is_rejected {"log_source":"claims_api_audit","ts":"2026-12-02T06:36:06.796905+00:00","request_id":"b29857d1-5abd-4beb-8940-aca4f2d0be34","client_ip":"testclient","method":"GET","path":"/api/v1/claims","action":"auth.authenticate","outcome":"deny","http_status":401,"reason":"invalid_token","client_id":null,"org_type":null,"provider_id":null,"payor_code":null,"resource_id":null}
+PASSED
+tests/test_keycloak_validation.py::test_token_signed_by_untrusted_key_with_unknown_kid_is_rejected {"log_source":"claims_api_audit","ts":"2026-12-02T06:36:06.837090+00:00","request_id":"8bc6dbe7-a8fe-48a5-96cc-42c8fcb748c0","client_ip":"testclient","method":"GET","path":"/api/v1/claims","action":"auth.authenticate","outcome":"deny","http_status":401,"reason":"invalid_token","client_id":null,"org_type":null,"provider_id":null,"payor_code":null,"resource_id":null}
+PASSED
+tests/test_keycloak_validation.py::test_token_signed_by_untrusted_key_reusing_real_kid_is_rejected {"log_source":"claims_api_audit","ts":"2026-12-02T06:36:06.879694+00:00","request_id":"144351cb-bacc-4cdd-ae6a-6aa86c61c844","client_ip":"testclient","method":"GET","path":"/api/v1/claims","action":"auth.authenticate","outcome":"deny","http_status":401,"reason":"invalid_token","client_id":null,"org_type":null,"provider_id":null,"payor_code":null,"resource_id":null}
+PASSED
+tests/test_keycloak_validation.py::test_api_expecting_a_different_issuer_rejects_real_tokens {"log_source":"claims_api_audit","ts":"2026-12-02T06:36:06.951278+00:00","request_id":"a4874cee-8ead-4f07-bc7b-aab8c1d217bf","client_ip":"testclient","method":"GET","path":"/api/v1/claims","action":"auth.authenticate","outcome":"deny","http_status":401,"reason":"invalid_token","client_id":null,"org_type":null,"provider_id":null,"payor_code":null,"resource_id":null}
+PASSED
+tests/test_keycloak_validation.py::test_api_expecting_a_different_audience_rejects_real_tokens {"log_source":"claims_api_audit","ts":"2026-12-02T06:36:07.015636+00:00","request_id":"ece3bd15-549f-45e0-8604-f88f38010425","client_ip":"testclient","method":"GET","path":"/api/v1/claims","action":"auth.authenticate","outcome":"deny","http_status":401,"reason":"invalid_token","client_id":null,"org_type":null,"provider_id":null,"payor_code":null,"resource_id":null}
+PASSED
+tests/test_keycloak_validation.py::test_jwks_unavailable_fails_closed_with_503[jwks-endpoint-404] {"log_source":"claims_api_audit","ts":"2026-12-02T06:36:07.078757+00:00","request_id":"3cbfaf91-d9ef-485c-a036-9ba3afef327d","client_ip":"testclient","method":"GET","path":"/api/v1/claims","action":"auth.authenticate","outcome":"error","http_status":503,"reason":"jwks_unavailable","client_id":null,"org_type":null,"provider_id":null,"payor_code":null,"resource_id":null}
+PASSED
+tests/test_keycloak_validation.py::test_jwks_unavailable_fails_closed_with_503[keycloak-unreachable] {"log_source":"claims_api_audit","ts":"2026-12-02T06:36:07.137864+00:00","request_id":"3ee41d30-1720-4718-b680-4419b1711d3b","client_ip":"testclient","method":"GET","path":"/api/v1/claims","action":"auth.authenticate","outcome":"error","http_status":503,"reason":"jwks_unavailable","client_id":null,"org_type":null,"provider_id":null,"payor_code":null,"resource_id":null}
+PASSED
+tests/test_keycloak_validation.py::test_expired_real_token_is_rejected {"log_source":"claims_api_audit","ts":"2026-12-02T06:36:40.347262+00:00","request_id":"0c37564c-3462-4de3-8a30-6caf30ecbb61","client_ip":"testclient","method":"GET","path":"/api/v1/claims","action":"auth.authenticate","outcome":"deny","http_status":401,"reason":"invalid_token","client_id":null,"org_type":null,"provider_id":null,"payor_code":null,"resource_id":null}
+PASSED
+tests/test_keycloak_validation.py::test_real_token_without_audience_is_rejected {"log_source":"claims_api_audit","ts":"2026-12-02T06:36:40.602822+00:00","request_id":"ec8d24f0-a8e3-4338-a224-72b02a2ce0fd","client_ip":"testclient","method":"GET","path":"/api/v1/claims","action":"auth.authenticate","outcome":"deny","http_status":401,"reason":"invalid_token","client_id":null,"org_type":null,"provider_id":null,"payor_code":null,"resource_id":null}
+PASSED
+tests/test_keycloak_validation.py::test_real_token_for_unregistered_organisation_is_rejected {"log_source":"claims_api_audit","ts":"2026-12-02T06:36:40.795628+00:00","request_id":"903e764c-0bfd-44dc-bee9-5e7f941288b9","client_ip":"testclient","method":"POST","path":"/api/v1/claims","action":"auth.authorize","outcome":"deny","http_status":403,"reason":"organisation_not_registered","client_id":"tmp-test-83ce833d","org_type":"provider","provider_id":"336e75ef-1047-4632-a550-d07746093fcf","payor_code":null,"resource_id":null}
+PASSED
+tests/test_keycloak_validation.py::test_real_token_with_invalid_organisation_identity_is_rejected[payor_code-PAYOR-REAL-1] {"log_source":"claims_api_audit","ts":"2026-12-02T06:36:40.976620+00:00","request_id":"4e1e5fd8-7771-4c68-83ab-640eddbf414f","client_ip":"testclient","method":"GET","path":"/api/v1/claims","action":"auth.authorize","outcome":"deny","http_status":403,"reason":"no_organisation_binding","client_id":null,"org_type":null,"provider_id":null,"payor_code":null,"resource_id":null}
+PASSED
+tests/test_keycloak_validation.py::test_real_token_with_invalid_organisation_identity_is_rejected[provider_id-not-a-uuid] {"log_source":"claims_api_audit","ts":"2026-12-02T06:36:41.153785+00:00","request_id":"a106c837-9ebc-485e-9f98-a56943d4f950","client_ip":"testclient","method":"GET","path":"/api/v1/claims","action":"auth.authorize","outcome":"deny","http_status":403,"reason":"no_organisation_binding","client_id":null,"org_type":null,"provider_id":null,"payor_code":null,"resource_id":null}
+PASSED
+tests/test_keycloak_validation.py::test_real_token_without_organisation_claim_is_rejected {"log_source":"claims_api_audit","ts":"2026-12-02T06:36:41.319421+00:00","request_id":"95b60bb8-6030-420f-960a-773b6feb7dbd","client_ip":"testclient","method":"GET","path":"/api/v1/claims","action":"auth.authorize","outcome":"deny","http_status":403,"reason":"no_organisation_binding","client_id":null,"org_type":null,"provider_id":null,"payor_code":null,"resource_id":null}
+PASSED
+
+================ 45 passed, 111 deselected in 67.83s (0:01:07) =================

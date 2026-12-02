@@ -1,0 +1,50 @@
+# Part D - static, dependency and image scans with triage (2026-12-02)
+# Tools: Gitleaks v8.30.1, Bandit 1.9.4, Semgrep 1.185.0 (231 rules / 45 files), pip-audit 2.10.1, Trivy 0.76.2
+
+## Gitleaks (working tree)
+first run : 14 findings; trackable files: ai-proxy/tests/test_guardrails.py, api/tests/test_ai_gateway.py, evidence/day2-part2/partC-ai-proxy.txt
+            -> all were deliberate SYNTHETIC credential-shaped test fixtures (fake AKIA key, fake client_secret) or their pytest IDs
+triage    : FALSE POSITIVE. Inline 'gitleaks:allow' on exactly those fixture lines; secret-fixture tests given explicit IDs so values aren't printed
+final run : 10 findings, all in git-ignored files ['.env', 'keycloak/rendered/realm-claims.json'] ; trackable: none
+
+## Bandit (api/app, ai-proxy/app, ai-proxy/mock_llm, scripts: 21 files)
+B608 x2 api/app/routers/claims.py:48,65 -> FALSE POSITIVE (constant SQL concatenation; values are %s parameters) = F-008, unchanged
+B310 scripts/keycloak_apply_ai_scope.py:26 -> FALSE POSITIVE (hard-coded http://127.0.0.1:8081 URL) -> inline '# nosec B310' with justification
+final: 2 findings (the two F-008 B608s), 1 nosec-skipped
+
+## Semgrep (p/python, p/owasp-top-ten, p/dockerfile, p/docker-compose, p/secrets)
+insecure-file-permissions scripts/render_realm.py:64 and scripts/render_secrets.py:38 (os.chmod(dir, 0o700)) -> FALSE POSITIVE = F-018
+
+## pip-audit (no known vulnerabilities in any set)
+api requirements.lock (21) / requirements-dev.lock (8) / ai-proxy requirements.lock (21) / requirements-dev.lock (5) /
+INSTALLED packages in claims-lab-api:0.2.1 (21) and claims-lab-ai:0.1.0 (21): No known vulnerabilities found
+
+## Trivy filesystem (vuln, misconfig, secret; .env, secrets/, keycloak/rendered skipped): 0 findings
+
+## Trivy images
+== claims-lab-api_0.2.1 | OS: {'Family': 'debian', 'Name': '13.8'}
+   /out/claims-lab-api_0.2.1.tar (debian 13.8)             os-pkgs    vulns=229 C=0 H=53 M=80 L=84 fixable=0 misconfig=0 secrets=0
+== claims-lab-ai_0.1.0 | OS: {'Family': 'debian', 'Name': '13.8'}
+   /out/claims-lab-ai_0.1.0.tar (debian 13.8)              os-pkgs    vulns=229 C=0 H=53 M=80 L=84 fixable=0 misconfig=0 secrets=0
+== apache_apisix_3.20.0-debian | OS: {'Family': 'debian', 'Name': '12.15'}
+   /out/apache_apisix_3.20.0-debian.tar (debian 12.15)     os-pkgs    vulns=315 C=2 H=47 M=126 L=124 fixable=11 misconfig=0 secrets=0
+      CRITICAL CVE-2026-6653 libxml2 2.9.14+dfsg-1.3~deb12u6 -> no fix
+      HIGH CVE-2026-124851 libzstd1 1.5.4+dfsg2-5 -> 1.5.4+dfsg2-5+deb12u1
+      CRITICAL CVE-2023-45853 zlib1g 1:1.2.13.dfsg-1 -> no fix
+      HIGH CVE-2026-85091 zlib1g 1:1.2.13.dfsg-1 -> 1:1.2.13.dfsg-1+deb12u1
+   /usr/local/apisix/conf/cert/ssl_PLACE_HOLDER.key        secret     vulns=0 C=0 H=0 M=0 L=0 fixable=0 misconfig=0 secrets=1
+      SECRET private-key /usr/local/apisix/conf/cert/ssl_PLACE_HOLDER.key
+   enresty/pod/lua-resty-rsa-1.1.1/lua-resty-rsa-1.1.1.pod secret     vulns=0 C=0 H=0 M=0 L=0 fixable=0 misconfig=0 secrets=1
+      SECRET private-key /usr/local/openresty/pod/lua-resty-rsa-1.1.1/lua-resty-rsa-1.1.1.pod
+== claims-lab-apisix_3.20.0-u1 | OS: {'Family': 'debian', 'Name': '12.15'}
+   /out/claims-lab-apisix_3.20.0-u1.tar (debian 12.15)     os-pkgs    vulns=304 C=2 H=41 M=121 L=124 fixable=0 misconfig=0 secrets=0
+      CRITICAL CVE-2026-6653 libxml2 2.9.14+dfsg-1.3~deb12u6 -> no fix
+      CRITICAL CVE-2023-45853 zlib1g 1:1.2.13.dfsg-1+deb12u1 -> no fix
+== owasp_modsecurity-crs_4.30.0-nginx-alpine-202611271111 | OS: {'Family': 'alpine', 'Name': '3.24.4'}
+   rs_4.30.0-nginx-alpine-202611271111.tar (alpine 3.24.4) os-pkgs    vulns=24 C=0 H=9 M=6 L=6 fixable=24 misconfig=0 secrets=0
+      HIGH CVE-2026-124709 libcrypto3 3.5.9-r1 -> 3.5.9-r2
+      HIGH CVE-2026-124709 libssl3 3.5.9-r1 -> 3.5.9-r2
+      HIGH CVE-2026-124709 openssl 3.5.9-r1 -> 3.5.9-r2
+== claims-lab-waf_4.30.0-u1 | OS: {'Family': 'alpine', 'Name': '3.24.4'}
+(claims-lab-waf:4.30.0-u1 lists no results: 0 vulnerabilities after 'apk upgrade'.)
+APISIX vendor-image 'secrets': conf/cert/ssl_PLACE_HOLDER.key (vendor placeholder; TLS not enabled) and a lua-resty-rsa doc sample -> FALSE POSITIVE

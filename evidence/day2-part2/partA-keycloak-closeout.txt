@@ -1,0 +1,27 @@
+# Day 2 Part 2 - A. Keycloak close-out (2026-12-02)
+
+## A1. Token lifetime limit (D-018 #1)
+MAX_TOKEN_LIFETIME_SECONDS=300 set in .env and compose (x-api-env). Keycloak issues exp-iat = 300 -> accepted (<= 300).
+Keycloak real-token suite after the change: 44 passed + 1 failure caused by F-023 (below), not by the limit.
+
+## A2. File-based secrets (D-018 #2)
+scripts/render_secrets.py -> secrets/ (dir 700; kc_admin_password 600; pg_* 644 because PostgreSQL reads them as UID 70)
+Fresh init in a throwaway Postgres with *_FILE secrets: 01-schema.sql, 02-app-role.sh, 03-seed.sql OK; app-role login with the
+secret-file password works; payors=2.
+db + keycloak containers recreated (volumes kept): providers 2 -> 2, payors 2 -> 2; Keycloak realm not re-imported (already exists).
+docker inspect after recreate:
+  claims-lab-db-1      : secret values visible: none; password-named vars: POSTGRES_PASSWORD_FILE, APP_DB_PASSWORD_FILE
+  claims-lab-keycloak-1: secret values visible: none; password-named vars: none
+Remaining (documented): API DATABASE_URL still an env var; test container receives secrets via env (ephemeral).
+
+## A3. F-022 reachability (Keycloak image HIGH CVEs) - see SECURITY_FINDINGS.md "F-022 detail"
+Keycloak JVM is PID 1. /proc/1/maps: libsqlite mappings = 0; sqlite3 CLI present = no; guava jar open fds = 1.
+
+## A4. New defect found during regression: F-023
+Symptom: test_live_api_container_enforces_isolation_with_real_tokens failed once after the db container was recreated.
+API log: "unhandled error ... type=AdminShutdown" -> POST /api/v1/claims 500 (psycopg.errors.AdminShutdown: terminating
+connection due to administrator command). Cause: connection pool handed out a connection the server had closed.
+Regression test added: tests/test_database.py::test_f023_api_recovers_after_database_connections_are_terminated
+  BEFORE fix: 1 failed (assert 500 == 200)
+  Fix: api/app/db.py ConnectionPool(check=ConnectionPool.check_connection)
+  AFTER fix : 1 passed; full default suite 112 passed (111 previous + 1 new)

@@ -1,0 +1,42 @@
+# Verification probes: role / scope / registration separation - 2026-12-01T13:10:07Z
+# Image claims-lab-api-tests:0.2.0; real app + lab DB; tokens signed with in-memory test key (Keycloak not integrated)
+
+## 1. Payor tokens vs provider registration and provider-only operations
+[1] CONFLICT  got 201  registered payor (scope providers:write) registers a provider  <-- current design D-014 ALLOWS this
+[1] PASS  got 403 expected 403  payor WITHOUT providers:write registers provider  {"error":"insufficient_scope","request_id":"5
+[1] PASS  got 403 expected 403  payor submits claim (provider-only), normal scopes  {"error":"insufficient_scope","request_id":"a
+[1] PASS  got 403 expected 403  payor submits claim holding ALL scopes (org-type check)  {"error":"forbidden","request_id":"a5c2c395-a
+
+## 2. Provider tokens vs payor-only operations
+[2] PASS  got 403 expected 403  provider changes claim status, normal scopes  {"error":"insufficient_scope","request_id":"9
+[2] PASS  got 403 expected 403  provider changes claim status holding ALL scopes  {"error":"forbidden","request_id":"b704889d-7
+[2] PASS  got 403 expected 403  provider registers provider, normal scopes  {"error":"insufficient_scope","request_id":"2
+[2] PASS  got 403 expected 403  provider registers provider holding ALL scopes  {"error":"forbidden","request_id":"bc67f804-3
+[2] PASS  got 200 expected 200  status unchanged after all attempts (read back)  
+
+## 3. Registration does not replace scope or org-type checks (registered orgs only below)
+[3] FAIL  got 200 expected 403  registered provider, NO scopes, reads claims  
+[3] PASS  got 403 expected 403  registered provider, only providers:read, submits claim  {"error":"insufficient_scope","request_id":"b
+[3] FAIL  got 200 expected 403  registered payor, NO scopes, lists providers  
+[3] PASS  got 403 expected 403  registered payor, only claims:read, adjudicates  {"error":"insufficient_scope","request_id":"c
+[3] PASS  got 403 expected 403  UNREGISTERED provider holding ALL scopes reads claims  {"error":"forbidden","request_id":"dfd5138d-0
+[3] PASS  got 403 expected 403  UNREGISTERED payor holding ALL scopes lists providers  {"error":"forbidden","request_id":"3d9b04bc-7
+[3] PASS  got 200 expected 200  registered provider with correct scope: control (allowed)  
+
+SUMMARY: 13/15 expected denials/controls held; 1 design CONFLICT (payor can register providers)
+
+## 3 (re-run). Probe correction: helper turned scopes=[] into default scopes; tokens below are built with make_token(scopes=[])
+[3] PASS  got 403 expected 403  registered provider, truly NO scopes, reads claims  (token scope claim = '')  {"error":"insufficient_scope","request_i
+[3] PASS  got 403 expected 403  registered payor, truly NO scopes, lists providers  (token scope claim = '')  {"error":"insufficient_scope","request_i
+
+## Interpretation
+- Item 1: payor tokens cannot submit claims (provider-only), even holding every scope (org-type check). HOWEVER a
+  registered payor WITH providers:write CAN register providers (201): implemented by design D-014, which conflicts
+  with the owner's 2026-12-01 clarification. Reported as F-014; no code changed; awaiting decision.
+- Item 2: provider tokens cannot change claim status or register providers, even holding every scope.
+- Item 3: registration never grants access: registered orgs without the right scope -> 403 insufficient_scope;
+  wrong org type -> 403 forbidden; unregistered orgs with every scope -> 403. Order in require_scopes: scope first,
+  then registration; org-type checks remain in the routes.
+- Two first-run FAIL lines in item 3 were a probe/test-helper error: provider_token()/payor_token() treat scopes=[]
+  as "use defaults" (`scopes or DEFAULT`), so those tokens carried full scopes. Re-run with genuinely empty scopes:
+  403 as expected. Recorded as F-015 (test-code defect; no existing test affected).

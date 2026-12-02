@@ -1,0 +1,55 @@
+# Day 1 security closeout - scanner results (2026-12-01)
+# Raw reports were kept outside the repository; this file is a redacted summary.
+# Tool versions (newest release at least 14 days old): gitleaks v8.30.1 (ghcr image sha256:c00b6bd0...), bandit 1.9.4,
+# semgrep 1.185.0, pip-audit 2.10.1 (all in python:3.12-slim-bookworm sha256:44cf1793...), trivy 0.76.2 (sha256:8f6bb947...)
+
+## Gitleaks  `gitleaks dir` on the working tree (no commits exist yet), --redact
+  generic-api-key  .env:6  POSTGRES_PASSWORD=REDACTED
+  generic-api-key  .env:8  APP_DB_PASSWORD=REDACTED
+  total=2; findings in git-trackable files=0
+
+## Bandit  api/app (application code)
+  B608 hardcoded_sql_expressions MEDIUM/LOW api/app/routers/claims.py:46
+  B608 hardcoded_sql_expressions MEDIUM/LOW api/app/routers/claims.py:63
+## Bandit  api/tests: {('B101', 'LOW'): 69}  (B101 = assert statements; expected in pytest)
+
+## Semgrep  configs p/python, p/owasp-top-ten, p/dockerfile, p/docker-compose on api/ + compose.yaml
+  194 rules run on 23 files; findings=0; errors=0
+
+## pip-audit  --no-deps --disable-pip
+  api/requirements.lock.txt      : No known vulnerabilities found
+  api/requirements-dev.lock.txt  : No known vulnerabilities found
+
+## Trivy filesystem (vuln, misconfig, secret; .env skipped)
+  target=api/requirements.txt class=lang-pkgs vulns=0 {} fixable=0 misconfig_fail=0 secrets=0
+  target=api/Dockerfile class=config vulns=0 {} fixable=0 misconfig_fail=0 secrets=0
+
+## Trivy image claims-lab-api:0.1.0 via docker save (no docker socket)
+  target=api-image.tar (debian 12.15) class=os-pkgs vulns=386 {'LOW': 118, 'HIGH': 100, 'MEDIUM': 155, 'UNKNOWN': 11, 'CRITICAL': 2} fixable=11 misconfig_fail=0 secrets=0
+     FIXABLE HIGH   CVE-2025-6020    libpam-modules 1.5.2-6+deb12u2 -> 1.5.2-6+deb12u3
+     FIXABLE MEDIUM CVE-2024-22365   libpam-modules 1.5.2-6+deb12u2 -> 1.5.2-6+deb12u3
+     FIXABLE HIGH   CVE-2025-6020    libpam-modules-bin 1.5.2-6+deb12u2 -> 1.5.2-6+deb12u3
+     FIXABLE MEDIUM CVE-2024-22365   libpam-modules-bin 1.5.2-6+deb12u2 -> 1.5.2-6+deb12u3
+     FIXABLE HIGH   CVE-2025-6020    libpam-runtime 1.5.2-6+deb12u2 -> 1.5.2-6+deb12u3
+     FIXABLE MEDIUM CVE-2024-22365   libpam-runtime 1.5.2-6+deb12u2 -> 1.5.2-6+deb12u3
+     FIXABLE HIGH   CVE-2025-6020    libpam0g 1.5.2-6+deb12u2 -> 1.5.2-6+deb12u3
+     FIXABLE MEDIUM CVE-2024-22365   libpam0g 1.5.2-6+deb12u2 -> 1.5.2-6+deb12u3
+     FIXABLE HIGH   CVE-2026-124851  libzstd1 1.5.4+dfsg2-5 -> 1.5.4+dfsg2-5+deb12u1
+     FIXABLE HIGH   CVE-2026-85091   zlib1g 1:1.2.13.dfsg-1 -> 1:1.2.13.dfsg-1+deb12u1
+     FIXABLE MEDIUM CVE-2026-27171   zlib1g 1:1.2.13.dfsg-1 -> 1:1.2.13.dfsg-1+deb12u1
+     status breakdown: {'affected': 292, 'will_not_fix': 14, 'fix_deferred': 69, 'fixed': 11}
+     CRITICAL CVE-2025-7458 libsqlite3-0 status=affected
+     CRITICAL CVE-2023-45853 zlib1g status=will_not_fix
+  target=Python class=lang-pkgs vulns=6 {'MEDIUM': 5, 'LOW': 1} fixable=6 misconfig_fail=0 secrets=0
+     FIXABLE MEDIUM CVE-2025-8869    pip 25.0.1 -> 25.3
+     FIXABLE MEDIUM CVE-2026-13346   pip 25.0.1 -> 26.2.0
+     FIXABLE MEDIUM CVE-2026-3219    pip 25.0.1 -> 26.1
+     FIXABLE MEDIUM CVE-2026-6357    pip 25.0.1 -> 26.1
+     FIXABLE MEDIUM CVE-2026-8643    pip 25.0.1 -> 26.1.2
+     FIXABLE LOW    CVE-2026-1703    pip 25.0.1 -> 26.0
+     status breakdown: {'fixed': 6}
+
+## Reachability check (shared libraries mapped by the running API process, /proc/1/maps)
+  Loaded from OS: libssl.so.3, libcrypto.so.3, libz.so.1.2.13
+  NOT loaded: libsqlite3, OS libkrb5/libgssapi (psycopg-binary bundles its own copies), util-linux libs
+  Bundled in psycopg_binary.libs (NOT inspected by Trivy or pip-audit): libpq, libssl, libcrypto, libkrb5, libgssapi_krb5, libldap, libsasl2

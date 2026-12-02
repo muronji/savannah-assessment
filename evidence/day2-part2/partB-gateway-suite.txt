@@ -1,0 +1,43 @@
+# Gateway suite (WAF ModSecurity+CRS 4.30.0 -> APISIX 3.20.0 -> API) with real Keycloak tokens - 2026-12-02T07:28:05Z
+# Command: docker compose --profile test run --rm api-tests pytest -m gateway -v
+# (APISIX restarted just before this run to reset its in-memory rate-limit counters from the previous run.)
+
+ Container claims-lab-db-1  Running
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /usr/local/bin/python3.12
+rootdir: /app
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 185 items / 157 deselected / 28 selected
+
+tests/test_gateway.py::test_legitimate_claim_lifecycle_passes_waf_and_gateway PASSED [  3%]
+tests/test_gateway.py::test_payor_onboarding_through_gateway PASSED      [  7%]
+tests/test_gateway.py::test_gateway_rejects_bad_tokens_before_the_api[missing] PASSED [ 10%]
+tests/test_gateway.py::test_gateway_rejects_bad_tokens_before_the_api[garbage] PASSED [ 14%]
+tests/test_gateway.py::test_gateway_rejects_bad_tokens_before_the_api[tampered] PASSED [ 17%]
+tests/test_gateway.py::test_gateway_rejects_bad_tokens_before_the_api[alg-none] PASSED [ 21%]
+tests/test_gateway.py::test_gateway_enforces_route_scopes_and_nothing_is_written[provider-a-patch-status-body0-claims:adjudicate] PASSED [ 25%]
+tests/test_gateway.py::test_gateway_enforces_route_scopes_and_nothing_is_written[payor-a-post-claims-claim-claims:submit] PASSED [ 28%]
+tests/test_gateway.py::test_gateway_enforces_route_scopes_and_nothing_is_written[provider-b-post-providers-provider-providers:write] PASSED [ 32%]
+tests/test_gateway.py::test_gateway_rejects_token_without_audience PASSED [ 35%]
+tests/test_gateway.py::test_waf_blocks_attack_and_audits_it[sqli-query] PASSED [ 39%]
+tests/test_gateway.py::test_waf_blocks_attack_and_audits_it[sqli-json-body] PASSED [ 42%]
+tests/test_gateway.py::test_waf_blocks_attack_and_audits_it[xss-query] PASSED [ 46%]
+tests/test_gateway.py::test_waf_blocks_attack_and_audits_it[path-traversal] PASSED [ 50%]
+tests/test_gateway.py::test_waf_blocks_attack_and_audits_it[command-injection] PASSED [ 53%]
+tests/test_gateway.py::test_waf_blocks_attack_and_audits_it[log4shell-header] PASSED [ 57%]
+tests/test_gateway.py::test_waf_blocks_attack_and_audits_it[scanner-user-agent] PASSED [ 60%]
+tests/test_gateway.py::test_oversized_body_is_rejected_by_the_waf PASSED [ 64%]
+tests/test_gateway.py::test_malformed_json_never_reaches_the_database PASSED [ 67%]
+tests/test_gateway.py::test_internal_and_unrouted_paths_are_not_exposed[/health] PASSED [ 71%]
+tests/test_gateway.py::test_internal_and_unrouted_paths_are_not_exposed[/ready] PASSED [ 75%]
+tests/test_gateway.py::test_internal_and_unrouted_paths_are_not_exposed[/docs] PASSED [ 78%]
+tests/test_gateway.py::test_internal_and_unrouted_paths_are_not_exposed[/openapi.json] PASSED [ 82%]
+tests/test_gateway.py::test_internal_and_unrouted_paths_are_not_exposed[/api/v1/claims/../../openapi.json] PASSED [ 85%]
+tests/test_gateway.py::test_internal_and_unrouted_paths_are_not_exposed[/admin] PASSED [ 89%]
+tests/test_gateway.py::test_internal_and_unrouted_paths_are_not_exposed[/apisix/admin/routes] PASSED [ 92%]
+tests/test_gateway.py::test_spoofed_identity_headers_cannot_widen_access PASSED [ 96%]
+tests/test_gateway.py::test_zz_rate_limit_per_client_ip_cannot_be_bypassed_with_forwarded_headers PASSED [100%]
+
+====================== 28 passed, 157 deselected in 3.05s ======================
