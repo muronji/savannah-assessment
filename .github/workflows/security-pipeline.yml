@@ -1,0 +1,107 @@
+# Secure delivery pipeline for the Healthcare Claims Platform (secure-sdlc/README.md, D-020).
+# Each job runs one script from secure-sdlc/ - the SAME commands developers run locally.
+# Supply chain: third-party actions pinned to full commit SHAs; tools pinned by image digest / exact version.
+name: security-pipeline
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 1 * * *"        # 01:00 UTC (04:00 Nairobi): nightly integration run
+  workflow_dispatch:
+
+permissions:
+  contents: read               # least privilege: no write tokens, no package or security-event writes
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  secrets:
+    name: Secret scanning (Gitleaks, full history)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          fetch-depth: 0       # every commit, not just the latest
+          persist-credentials: false
+      - run: secure-sdlc/ci_secrets.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        if: always()
+        with: { name: secrets-report, path: ci-reports/, retention-days: 14 }
+
+  sast:
+    name: SAST (Bandit, Semgrep + project rules)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with: { persist-credentials: false }
+      - run: secure-sdlc/ci_sast.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        if: always()
+        with: { name: sast-reports, path: ci-reports/, retention-days: 14 }
+
+  dependencies:
+    name: Dependencies (existence, 14-day age, pip-audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with: { persist-credentials: false }
+      - run: secure-sdlc/ci_dependencies.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        if: always()
+        with: { name: dependency-reports, path: ci-reports/, retention-days: 14 }
+
+  unit-tests:
+    name: Unit and database tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0
+        with: { python-version: "3.12" }
+      - run: secure-sdlc/ci_unit_tests.sh
+
+  images:
+    name: Image scan + SBOM (Trivy; fails on fixable HIGH/CRITICAL)
+    needs: [secrets, sast, dependencies, unit-tests]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0
+        with: { python-version: "3.12" }
+      - run: secure-sdlc/ci_images.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        if: always()
+        with: { name: image-reports-and-sboms, path: "ci-reports/*.json", retention-days: 30 }
+
+  integration:
+    name: Integration (Keycloak, gateway, AI) + ZAP baseline
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: [images]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0
+        with: { python-version: "3.12" }
+      - run: secure-sdlc/ci_integration.sh
+      - name: Collect container logs (JSON security events) for the evidence pack
+        if: always()
+        run: docker compose logs --no-color > ci-reports/compose.log 2>&1 || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        if: always()
+        with: { name: integration-reports, path: ci-reports/, retention-days: 14 }

@@ -35,7 +35,7 @@ def main() -> int:
             k, _, v = line.partition("=")
             env[k.strip()] = v.strip()
     OUT.mkdir(mode=0o700, exist_ok=True)
-    os.chmod(OUT, 0o700)
+    os.chmod(OUT, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions -- owner-only dir; owner needs x to enter it (F-018)
     for name, (var, mode) in FILES.items():
         value = env.get(var, "")
         if len(value) < 24 or not re.fullmatch(r"[0-9a-f]+", value):

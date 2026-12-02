@@ -55,7 +55,8 @@ def test_legitimate_requests_are_not_blocked_or_over_masked(text):
 # Synthetic, non-functional credential-shaped fixtures. They must look real enough for the detectors, so each line
 # carries an inline gitleaks:allow marker (narrowest possible exception); test IDs hide the values from test output.
 SECRETS = [
-    pytest.param("-----BEGIN RSA PRIVATE KEY----- MIIEow...", id="private-key"),  # gitleaks:allow
+    # Header assembled at runtime so no key-shaped literal sits in the source (pre-commit detect-private-key).
+    pytest.param("-----BEGIN RSA " + "PRIVATE KEY----- MIIEow...", id="private-key"),
     pytest.param("my key is AKIAABCDEFGHIJKLMNOP", id="aws-access-key"),  # gitleaks:allow
     pytest.param("token eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ4In0.c2lnbmF0dXJlLXRlc3Q", id="jwt"),  # gitleaks:allow
     pytest.param("connect with postgresql://claims_app:Sup3rS3cret@db:5432/claims", id="connection-string"),  # gitleaks:allow

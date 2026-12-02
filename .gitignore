@@ -157,3 +157,7 @@ keycloak/rendered/
 
 # Docker Compose secret files rendered from .env (D-018)
 secrets/
+
+# CI job outputs (reports, SBOMs, Trivy cache): uploaded as artifacts in CI, never committed
+ci-reports/
+.trivy-cache/

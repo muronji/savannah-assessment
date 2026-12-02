@@ -1,0 +1,55 @@
+# Project-specific Semgrep rules: they encode THIS codebase's security invariants, so CI catches regressions that generic
+# rule packs miss. Self-tested with `semgrep --test secure-sdlc/semgrep` (fixture: claims-rules.py).
+rules:
+  - id: claims-sql-built-at-runtime
+    languages: [python]
+    severity: ERROR
+    message: >-
+      SQL text is built at runtime (concatenation, f-string, % or .format). Write the query as ONE constant string and pass
+      values as %s parameters (F-008, D-009). Runtime-built SQL is how SQL injection gets in.
+    patterns:
+      - pattern-either:
+          - pattern: $X.execute($A + $B, ...)
+          - pattern: $X.execute(f"...", ...)
+          - pattern: $X.execute("..." % $V, ...)
+          - pattern: $X.execute("...".format(...), ...)
+          - pattern: $DB.fetch_one($A + $B, ...)
+          - pattern: $DB.fetch_all($A + $B, ...)
+          - pattern: $DB.fetch_one(f"...", ...)
+          - pattern: $DB.fetch_all(f"...", ...)
+
+  - id: claims-route-without-authorisation
+    languages: [python]
+    severity: ERROR
+    message: >-
+      FastAPI route `$F` has no authorisation dependency. Every API route must depend on require_scopes(...) (Claims API) or
+      get_caller (AI proxy); health endpoints must be excluded from the schema (include_in_schema=False).
+    paths:
+      exclude:
+        # The deterministic mock model has no authentication BY DESIGN: it is reachable only from the AI proxy on the
+        # internal ai-internal network (D-018 #11), and would be a real model endpoint in production.
+        - "ai-proxy/mock_llm/*"
+    patterns:
+      - pattern: |
+          @$ROUTER.$METHOD(...)
+          def $F(...):
+            ...
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: ^(get|post|put|patch|delete)$
+      - pattern-not: |
+          @$ROUTER.$METHOD(..., include_in_schema=False, ...)
+          def $F(...):
+            ...
+      - pattern-not: |
+          @$ROUTER.$METHOD(...)
+          def $F(..., $P = Depends(require_scopes(...)), ...):
+            ...
+      - pattern-not: |
+          @$ROUTER.$METHOD(...)
+          def $F(..., $P: $T = Depends(require_scopes(...)), ...):
+            ...
+      - pattern-not: |
+          @$ROUTER.$METHOD(...)
+          def $F(..., $P: $T = Depends(get_caller), ...):
+            ...

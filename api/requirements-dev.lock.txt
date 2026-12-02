@@ -1,9 +1,9 @@
-# Test lock: generated 2026-12-01 from requirements-dev.txt on top of requirements.lock.txt. Do not edit by hand.
+# Test lock: regenerated 2026-12-02. Do not edit by hand.
 Pygments==2.21.0
-certifi==2026.11.20
+certifi==2026.10.23
 httpcore==1.0.9
 httpx==0.28.1
 iniconfig==2.3.1
-packaging==26.4
+packaging==26.3
 pluggy==1.7.0
 pytest==9.2.0

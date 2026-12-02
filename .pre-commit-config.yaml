@@ -1,0 +1,28 @@
+# Local pre-commit hooks: stop secrets, keys, oversized files and obvious security bugs BEFORE they reach Git.
+# Install once per clone (developer machine):   pipx install pre-commit==4.7.0 && pre-commit install
+# Revisions are pinned to full commit SHAs ("frozen"); the tag is shown in the comment.
+# Note: this protects the repository. It can't stop a secret being pasted into an AI chat or web tool (see secure-sdlc/README.md).
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e   # frozen: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c   # frozen: v6.0.0
+    hooks:
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: ["--maxkb=600"]
+      - id: check-merge-conflict
+      - id: check-json
+      - id: check-yaml
+        args: ["--allow-multiple-documents"]
+
+  - repo: https://github.com/PyCQA/bandit
+    rev: 92ae8b82fb422a639f0ed8d99e96cea769594e08   # frozen: 1.9.4
+    hooks:
+      - id: bandit
+        args: ["-q"]
+        files: ^(api/app|ai-proxy/app|ai-proxy/mock_llm|scripts|secure-sdlc)/.*\.py$
+        exclude: ^secure-sdlc/semgrep/

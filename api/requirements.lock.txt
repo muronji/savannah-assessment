@@ -1,5 +1,5 @@
-# Runtime lock: generated 2026-12-01 from requirements.txt in python@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 (Python 3.12.16). Do not edit by hand.
-annotated-doc==0.0.7
+# Runtime lock: regenerated 2026-12-02 from requirements.txt in python:3.12-slim-trixie (14-day rule incl. transitive). Do not edit by hand.
+annotated-doc==0.0.6
 annotated-types==0.8.0
 anyio==4.16.0
 cffi==2.1.1

@@ -1,3 +1,7 @@
 # Test-only dependencies (never installed in the runtime image).
 pytest==9.2.0
 httpx==0.28.1
+
+# Transitive (14-day rule)
+certifi==2026.10.23
+packaging==26.3

@@ -61,7 +61,7 @@ def main() -> int:
     json.loads(rendered)  # must still be valid JSON
 
     OUT_DIR.mkdir(mode=0o700, exist_ok=True)
-    os.chmod(OUT_DIR, 0o700)
+    os.chmod(OUT_DIR, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions -- owner-only dir; owner needs x to enter it (F-018)
     tmp = OUT_FILE.with_suffix(".tmp")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)  # never world- or group-readable
     with os.fdopen(fd, "w") as fh:

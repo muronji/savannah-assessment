@@ -110,7 +110,7 @@ services:
 
   api:
     build: { context: ./api, target: runtime }
-    image: claims-lab-api:0.2.2
+    image: claims-lab-api:0.2.3
     environment: *api-env
     # No published port (D-018): reachable only through waf -> apisix, or internally by the test container.
     networks: [data, identity, backend]
@@ -126,7 +126,7 @@ services:
   api-tests:
     profiles: [test]
     build: { context: ./api, target: test }
-    image: claims-lab-api-tests:0.2.2
+    image: claims-lab-api-tests:0.2.3
     environment:
       <<: *api-env
       # Admin connection used ONLY by the test suite to reset tables and check privileges.
@@ -155,7 +155,7 @@ services:
   ai-proxy:
     # AI security proxy (D-012, D-018): token + ai:assist, input/output guardrails, mock model only. No database access.
     build: { context: ./ai-proxy, target: runtime }
-    image: claims-lab-ai:0.1.0
+    image: claims-lab-ai:0.1.1
     environment:
       OIDC_ISSUER: ${OIDC_ISSUER:?set OIDC_ISSUER in .env}
       OIDC_AUDIENCE: ${OIDC_AUDIENCE:?set OIDC_AUDIENCE in .env}
@@ -175,7 +175,7 @@ services:
 
   mock-llm:
     # Deterministic mock model (D-012). Internal only: reachable from ai-proxy, nothing else. No external AI provider.
-    image: claims-lab-ai:0.1.0
+    image: claims-lab-ai:0.1.1
     command: ["uvicorn", "mock_llm.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-server-header"]
     environment:
       MOCK_LOG_RECEIVED: "true"          # TEST-ONLY evidence log of received (masked) prompts
