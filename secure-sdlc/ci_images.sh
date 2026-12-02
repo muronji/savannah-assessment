@@ -20,6 +20,9 @@ docker compose build api ai-proxy apisix waf
 scan() {  # scan <image> <gate:yes|no>
   local img="$1" gate="$2" name tar
   name="$(echo "$img" | tr ':/@' '___')"; tar="$REPORTS/${name:?}.tar"
+  # Vendor images (Keycloak, PostgreSQL) aren't built by this job, so a fresh CI runner doesn't have them: pull by their
+  # pinned digest if absent (CI run 46870282860 failed here with "reference does not exist").
+  docker image inspect "$img" >/dev/null 2>&1 || docker pull --quiet "$img"
   docker save "$img" -o "${tar:?}"
   trivy "$TRIVY_IMAGE" image --quiet --timeout 20m --input "/reports/${name}.tar" --scanners vuln --format json --output "/reports/trivy-${name}.json"
   trivy "$TRIVY_IMAGE" image --quiet --timeout 20m --input "/reports/${name}.tar" --format cyclonedx --output "/reports/sbom-${name}.cdx.json"
