@@ -1,0 +1,19 @@
+# secure-sdlc/ci_unit_tests.sh - local run 2026-12-02T09:31:13Z
+==> Docker secret files from .env (values never printed)
+wrote 3 secret files to secrets/ (dir 700; values not shown)
+==> PostgreSQL
+ Container claims-lab-db-1  Running
+==> API default suite (excludes keycloak / gateway / ai markers)
+ api-tests  Built
+ Container claims-lab-db-1  Running
+........................................................................ [ 64%]
+........................................                                 [100%]
+112 passed, 84 deselected in 2.92s
+==> AI proxy unit + application suite (container has no network)
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            Install the buildx component to build images with BuildKit:
+            https://docs.docker.com/go/buildx/
+................................................................         [100%]
+64 passed in 0.57s
+Unit tests: passed
+exit=0

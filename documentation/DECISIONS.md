@@ -291,6 +291,20 @@ Status values: **Approved** (decided by the owner), **Proposed** (awaiting owner
    temporary, for that session only).
 5. Commit after a final secret scan of the committed contents, as logical commits on `main` (repository had no commits). Pushing is a separate decision.
 
+## D-021 — CI pipeline design (owner approved the plan, 2026-12-02)
+- **Status:** Approved
+- **Decision:** GitHub Actions workflow `.github/workflows/security-pipeline.yml` whose jobs each call one script in `secure-sdlc/`
+  (same commands locally and in CI): secrets (Gitleaks, full history), SAST (Bandit + Semgrep registry packs + two project
+  rules with a self-test), dependencies (PyPI existence, exact pinning, 14-day age, pip-audit), unit tests, images (Trivy gate on
+  fixable HIGH/CRITICAL + CycloneDX SBOMs + config scan) on every PR and push to `main`; full integration + ZAP baseline nightly
+  or manually. Local `.pre-commit-config.yaml` (Gitleaks, private keys, large files, syntax, Bandit).
+- **Supply chain:** actions pinned to commit SHAs; tool images by digest; `permissions: contents: read`; `persist-credentials: false`.
+- **Validation:** `actionlint` 1.7.12 (pinned) on the workflow; pre-commit run on a throwaway clone in a container; every job
+  script run locally (the workflow itself hasn't run on GitHub: nothing pushed).
+- **Fixes made because the gates found real issues:** F-033 (transitive deps re-pinned; images API 0.2.3, AI 0.1.1); the synthetic
+  private-key fixture now builds its header at runtime (pre-commit `detect-private-key`); F-018 false positives marked with
+  narrow `nosemgrep` comments.
+
 ---
 
 ## Pending decisions

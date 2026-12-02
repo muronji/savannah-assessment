@@ -25,6 +25,6 @@ _Not yet answered. The written answer comes after the gateway, WAF, identity and
 | API Gateway / Lambda mapping | Proposed (not deployable: SCP) | [ARCHITECTURE.md §4](ARCHITECTURE.md) |
 | WAF (ModSecurity + CRS) in front of APISIX gateway; per-route scopes; rate limiting | Built and tested locally (28 e2e tests, WAF audit evidence) | `gateway/`, ARCHITECTURE.md §6, T-029 |
 | AI security proxy: injection/secret blocking, PII/PHI masking before the model, output inspection | Built and tested locally (64 + 11 tests) | `ai-proxy/`, ARCHITECTURE.md §7, T-030, T-031 |
-| Security scanning: SAST, SCA, secrets, container, DAST (ZAP) | Run and triaged manually | SECURITY_FINDINGS.md, T-032, T-033 |
+| Secure CI/CD: secrets, SAST (+ project rules), SCA + supply-chain gate, container scan + SBOM, DAST (ZAP), pre-commit | Pipeline built; every job validated locally (not yet run on GitHub) | `.github/workflows/`, `secure-sdlc/`, D-021, T-037, T-038 |
 
 <!-- Add further sections from the assessment brief below. -->

@@ -36,7 +36,7 @@ A component is only marked **Done (verified)** when a recorded test in
 | AI proxy and guardrails | Done (verified) | **Local — demonstrated** | Separate FastAPI service, mock model only; injection/secret blocking, PII/PHI masking before the model, output inspection with canary; 64 unit/app + 11 end-to-end tests; limitations F-026, F-027 |
 | SIEM (Wazuh) | Not started | — | Separate phase (memory limits) |
 | Security scanning (manual run) | Done (findings triaged) | Local | Gitleaks, Bandit, Semgrep, pip-audit, Trivy, **OWASP ZAP**; T-011, T-032, T-033 |
-| Secure CI/CD pipeline | Not started | — | Scanners not yet automated |
+| Secure CI/CD pipeline | Done (validated locally) | **Local — demonstrated** (GitHub Actions workflow ready; not yet run on GitHub) | 6 jobs via `secure-sdlc/` scripts, pre-commit hooks, 2 project Semgrep rules, supply-chain gate, Trivy gate + SBOMs, nightly integration + ZAP; D-021, T-037, T-038 |
 
 ## Day log
 
@@ -108,6 +108,12 @@ A component is only marked **Done (verified)** when a recorded test in
 - **D. Scans:** fixture false positives handled inline; vendor images patched via thin derived images (F-025); ZAP baseline + active API scan clean.
 - Regression: **260 tests pass** (112 default, 45 Keycloak, 28 gateway, 11 AI e2e, 64 AI unit) (T-034).
 
+### 2026-12-02: Follow-ups and CI pipeline (D-020, D-021)
+- F-008 closed; F-029 partly fixed (JSON 401, realm `claims`, no stream plugins); clean-up of superseded images and the `edge` network;
+  three commits on `main` (history Gitleaks-clean; nothing pushed).
+- CI pipeline: `.github/workflows/security-pipeline.yml` + `secure-sdlc/` scripts + `.pre-commit-config.yaml`. Every job validated locally.
+  The new dependency gate found **F-033** (transitive packages < 14 days): re-locked; images now API 0.2.3, AI 0.1.1.
+
 ## Day 2 priorities (proposed, in order)
 
 | # | Work | Why first | Closes |
@@ -131,6 +137,7 @@ docker compose up -d --build                                          # db, keyc
 # Existing volume created before 2026-12-01 only (idempotent):
 # docker compose exec -T db psql -v ON_ERROR_STOP=1 -U claims_admin -d claims -f - < api/db/migrations/001-payor-registry.sql
 curl -s http://127.0.0.1:8000/health                     # {"status":"ok"}
+secure-sdlc/ci_secrets.sh; secure-sdlc/ci_sast.sh; secure-sdlc/ci_dependencies.sh; secure-sdlc/ci_unit_tests.sh   # CI gates locally
 docker compose --profile test run --rm api-tests         # run the 112 default tests
 docker compose --profile test run --rm api-tests pytest -m keycloak   # 45 real-token Keycloak tests (~70 s)
 docker compose restart apisix && docker compose --profile test run --rm api-tests pytest -m gateway   # 28 tests (restart resets rate counters)

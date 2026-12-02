@@ -1,0 +1,81 @@
+# secure-sdlc/ci_dependencies.sh - local run 2026-12-02T09:28:11Z
+==> Package existence, pinning and 14-day age gate
+  ok  annotated-doc==0.0.6          released 2026-11-10 (21 days)
+  ok  annotated-types==0.8.0          released 2026-07-23 (131 days)
+  ok  anyio==4.16.0         released 2026-11-01 (30 days)
+  ok  cffi==2.1.1          released 2026-08-03 (120 days)
+  ok  click==8.5.1          released 2026-11-06 (25 days)
+  ok  cryptography==50.0.2         released 2026-09-30 (62 days)
+  ok  fastapi==0.163.1        released 2026-11-15 (16 days)
+  ok  h11==0.16.0         released 2025-04-24 (587 days)
+  ok  idna==3.20           released 2026-09-17 (75 days)
+  ok  opentelemetry-api==1.45.2         released 2026-10-29 (33 days)
+  ok  psycopg==3.3.9          released 2026-11-12 (20 days)
+  ok  psycopg-binary==3.3.9          released 2026-11-12 (20 days)
+  ok  psycopg-pool==3.3.3          released 2026-09-22 (70 days)
+  ok  pycparser==3.12           released 2026-10-22 (40 days)
+  ok  pydantic==2.14.3         released 2026-11-05 (27 days)
+  ok  pydantic_core==2.50.4         released 2026-11-05 (27 days)
+  ok  PyJWT==2.15.1         released 2026-09-28 (64 days)
+  ok  starlette==1.10.0         released 2026-10-24 (38 days)
+  ok  typing-inspection==0.4.5          released 2026-11-04 (27 days)
+  ok  typing_extensions==4.16.0         released 2026-07-02 (153 days)
+  ok  uvicorn==0.54.0         released 2026-09-25 (68 days)
+  ok  Pygments==2.21.0         released 2026-08-17 (107 days)
+  ok  certifi==2026.10.23     released 2026-10-23 (39 days)
+  ok  httpcore==1.0.9          released 2025-04-24 (586 days)
+  ok  httpx==0.28.1         released 2024-12-06 (725 days)
+  ok  iniconfig==2.3.1          released 2026-10-06 (56 days)
+  ok  packaging==26.3           released 2026-08-04 (119 days)
+  ok  pluggy==1.7.0          released 2026-10-15 (47 days)
+  ok  pytest==9.2.0          released 2026-10-27 (35 days)
+  ok  annotated-doc==0.0.6          released 2026-11-10 (21 days)
+  ok  annotated-types==0.8.0          released 2026-07-23 (131 days)
+  ok  anyio==4.16.0         released 2026-11-01 (30 days)
+  ok  certifi==2026.10.23     released 2026-10-23 (39 days)
+  ok  cffi==2.1.1          released 2026-08-03 (120 days)
+  ok  click==8.5.1          released 2026-11-06 (25 days)
+  ok  cryptography==50.0.2         released 2026-09-30 (62 days)
+  ok  fastapi==0.163.1        released 2026-11-15 (16 days)
+  ok  h11==0.16.0         released 2025-04-24 (587 days)
+  ok  httpcore==1.0.9          released 2025-04-24 (586 days)
+  ok  httpx==0.28.1         released 2024-12-06 (725 days)
+  ok  idna==3.20           released 2026-09-17 (75 days)
+  ok  opentelemetry-api==1.45.2         released 2026-10-29 (33 days)
+  ok  pycparser==3.12           released 2026-10-22 (40 days)
+  ok  pydantic==2.14.3         released 2026-11-05 (27 days)
+  ok  pydantic_core==2.50.4         released 2026-11-05 (27 days)
+  ok  PyJWT==2.15.1         released 2026-09-28 (64 days)
+  ok  starlette==1.10.0         released 2026-10-24 (38 days)
+  ok  typing-inspection==0.4.5          released 2026-11-04 (27 days)
+  ok  typing_extensions==4.16.0         released 2026-07-02 (153 days)
+  ok  uvicorn==0.54.0         released 2026-09-25 (68 days)
+  ok  Pygments==2.21.0         released 2026-08-17 (107 days)
+  ok  iniconfig==2.3.1          released 2026-10-06 (56 days)
+  ok  packaging==26.3           released 2026-08-04 (119 days)
+  ok  pluggy==1.7.0          released 2026-10-15 (47 days)
+  ok  pytest==9.2.0          released 2026-10-27 (35 days)
+checked 55 pinned packages in 4 files; failures: 0
+==> pip-audit: known vulnerabilities in every lock file
+-- api/requirements.lock.txt
+WARNING:pip_audit._cli:--no-deps is supported, but users are encouraged to fully hash their pinned dependencies
+WARNING:pip_audit._cli:Consider using a tool like `pip-compile`: https://pip-tools.readthedocs.io/en/latest/#using-hashes
+No known vulnerabilities found
+No known vulnerabilities found
+-- api/requirements-dev.lock.txt
+WARNING:pip_audit._cli:--no-deps is supported, but users are encouraged to fully hash their pinned dependencies
+WARNING:pip_audit._cli:Consider using a tool like `pip-compile`: https://pip-tools.readthedocs.io/en/latest/#using-hashes
+No known vulnerabilities found
+No known vulnerabilities found
+-- ai-proxy/requirements.lock.txt
+WARNING:pip_audit._cli:--no-deps is supported, but users are encouraged to fully hash their pinned dependencies
+WARNING:pip_audit._cli:Consider using a tool like `pip-compile`: https://pip-tools.readthedocs.io/en/latest/#using-hashes
+No known vulnerabilities found
+No known vulnerabilities found
+-- ai-proxy/requirements-dev.lock.txt
+WARNING:pip_audit._cli:--no-deps is supported, but users are encouraged to fully hash their pinned dependencies
+WARNING:pip_audit._cli:Consider using a tool like `pip-compile`: https://pip-tools.readthedocs.io/en/latest/#using-hashes
+No known vulnerabilities found
+No known vulnerabilities found
+Dependencies: all checks passed
+exit=0

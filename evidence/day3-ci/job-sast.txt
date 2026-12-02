@@ -1,0 +1,40 @@
+# secure-sdlc/ci_sast.sh - local run 2026-12-02T09:13:40Z
+==> Bandit: application code and scripts
+==> Semgrep: self-test of the project rules (rule must flag every ruleid line and no ok line)
+┌─────────────┐
+│ Scan Status │
+└─────────────┘
+  Scanning 1 file with 2 Code rules:
+  Scanning 1 file with 2 python rules.
+2/2: ✓ All tests passed
+No tests for fixes found.
+==> Semgrep: registry packs + project rules
+Rule secure-sdlc.semgrep.claims-route-without-authorisation contains an exclude pattern 'ai-proxy/mock_llm/*' that will soon be interpreted as '/ai-proxy/mock_llm/*' to comply with the Semgrepignore v2 and Gitignore specifications. To make this pattern permanently unanchored, edit rule secure-sdlc.semgrep.claims-route-without-authorisation and change it to '**/ai-proxy/mock_llm/*'. To confirm the anchored behavior and avoid this warning, change it to '/ai-proxy/mock_llm/*'.
+┌─────────────┐
+│ Scan Status │
+└─────────────┘
+  Scanning 49 files tracked by git with 609 Code rules:
+  Language      Rules   Files          Origin      Rules                                                                
+ ─────────────────────────────        ───────────────────                                                               
+  <multilang>      40      49          Community     607                                                                
+  python          153      21          Custom          2                                                                
+  dockerfile        7       4                                                                                           
+  yaml             30       3                                                                                           
+  json              3       2                                                                                           
+  bash              1       1                                                                                           
+Rule secure-sdlc.semgrep.claims-route-without-authorisation contains an exclude pattern 'ai-proxy/mock_llm/*' that will soon be interpreted as '/ai-proxy/mock_llm/*' to comply with the Semgrepignore v2 and Gitignore specifications. To make this pattern permanently unanchored, edit rule secure-sdlc.semgrep.claims-route-without-authorisation and change it to '**/ai-proxy/mock_llm/*'. To confirm the anchored behavior and avoid this warning, change it to '/ai-proxy/mock_llm/*'.
+┌──────────────┐
+│ Scan Summary │
+└──────────────┘
+✅ Scan completed successfully.
+ • Findings: 0 (0 blocking)
+ • Rules run: 233
+ • Targets scanned: 49
+ • Parsed lines: ~100.0%
+ • Scan skipped: 
+   ◦ Files matching .semgrepignore patterns: 19
+ • For a detailed list of skipped files and lines, run semgrep with the --verbose flag
+Ran 233 rules on 49 files: 0 findings.
+(need more rules? `semgrep login` for additional free Semgrep Registry rules)
+SAST: no findings
+exit=0
