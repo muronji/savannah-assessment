@@ -1,0 +1,13 @@
+# Gitleaks configuration: the full default rule set, plus narrowly scoped, documented exceptions.
+title = "Savannah-Assessment gitleaks config"
+
+[extend]
+useDefault = true
+
+# F-032 (false positive): generated OWASP ZAP HTML reports list URLs ZAP probed on the internal host "api:8000"
+# (e.g. http://api:8000/opc/v1/instance/), which the generic-api-key rule reads as "api:<value>".
+# Exception is limited to these two generated report files; every other file is scanned normally.
+# Synthetic credential-shaped TEST fixtures are handled per line with inline "gitleaks:allow" markers instead.
+[[allowlists]]
+description = "Generated ZAP HTML reports (internal URLs only; no credentials)"
+paths = ['''evidence/day2-part2/zap-(baseline|apiscan)-report\.html$''']

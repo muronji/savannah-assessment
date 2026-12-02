@@ -1,0 +1,159 @@
+# =====================================================================
+# Savannah Informatics Assessment - .gitignore
+# Purpose: keep secrets, local state and generated files out of Git.
+# Rule of thumb: if it holds a credential, is machine-specific, or can
+# be regenerated, it does not belong in the repository.
+# =====================================================================
+
+# ---------------------------------------------------------------------
+# 1. Secrets and environment files
+# ---------------------------------------------------------------------
+.env
+.env.*
+*.env
+!.env.example
+!**/.env.example
+secrets/
+*.secret
+*.secrets
+credentials
+credentials.json
+*credentials*.json
+client_secret*.json
+service-account*.json
+
+# AWS: never commit local credentials or config profiles
+.aws/
+aws-exports.js
+*.aws-credentials
+
+# ---------------------------------------------------------------------
+# 2. Private keys and certificates
+# ---------------------------------------------------------------------
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.crt
+*.cer
+*.der
+*.csr
+id_rsa*
+id_ed25519*
+id_ecdsa*
+*.ppk
+*.gpg
+*.asc
+
+# ---------------------------------------------------------------------
+# 3. Python virtual environments
+# ---------------------------------------------------------------------
+.venv/
+venv/
+env/
+ENV/
+.python-version
+
+# ---------------------------------------------------------------------
+# 4. Python cache and compiled files
+# ---------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# ---------------------------------------------------------------------
+# 5. Build outputs and packaging
+# ---------------------------------------------------------------------
+build/
+dist/
+*.egg-info/
+.eggs/
+*.egg
+wheels/
+*.zip
+.aws-sam/
+cdk.out/
+node_modules/
+
+# ---------------------------------------------------------------------
+# 6. Local databases and database volumes
+# ---------------------------------------------------------------------
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.sql.gz
+pgdata/
+postgres-data/
+data/db/
+docker-volumes/
+
+# ---------------------------------------------------------------------
+# 7. Test artefacts and temporary files
+#    (curated evidence is copied deliberately into evidence/)
+# ---------------------------------------------------------------------
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+*.log
+!evidence/**/*.log
+tmp/
+temp/
+*.tmp
+*.bak
+*.swp
+*~
+
+# ---------------------------------------------------------------------
+# 8. Tool-specific generated files
+# ---------------------------------------------------------------------
+# Terraform: state files can contain secrets in plain text
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraform.lock.hcl.bak
+
+# Security scanner raw output (curated copies go in evidence/)
+/zap-reports/
+/scan-output/
+gitleaks-report*.json
+semgrep*.sarif
+bandit-report*.json
+trivy-report*.json
+sbom*.json
+
+# Editors and operating systems
+.vscode/
+.idea/
+*.code-workspace
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
+desktop.ini
+
+# Claude Code local settings (may hold personal permissions)
+.claude/settings.local.json
+
+# ---------------------------------------------------------------------
+# 9. Keycloak: rendered realm files contain client secrets (D-017)
+# ---------------------------------------------------------------------
+keycloak/rendered/
+
+# Docker Compose secret files rendered from .env (D-018)
+secrets/
