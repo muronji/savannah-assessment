@@ -34,9 +34,9 @@ A component is only marked **Done (verified)** when a recorded test in
 | WAF (ModSecurity v3 + OWASP CRS 4.30.0) | Done (verified) | **Local — demonstrated** | PL1 blocking, JSON audit log without headers/bodies, only published entry point (127.0.0.1:8080); 7 attack classes blocked; T-029 |
 | Rate limiting | Done (verified), per client IP | **Local — demonstrated** | 60/min (10/min provider registration and AI); spoofed forwarding headers ignored; per-identity limits not implemented (F-028); T-029, T-030 |
 | AI proxy and guardrails | Done (verified) | **Local — demonstrated** | Separate FastAPI service, mock model only; injection/secret blocking, PII/PHI masking before the model, output inspection with canary; 64 unit/app + 11 end-to-end tests; limitations F-026, F-027 |
-| SIEM (Wazuh) | Not started | — | Separate phase (memory limits) |
+| SIEM (Wazuh) | **Done (manager only)** | **Local — demonstrated** | 4 log sources, FIM, 23 rules; Suricata designed (D-022, T-043) |
 | Security scanning (manual run) | Done (findings triaged) | Local | Gitleaks, Bandit, Semgrep, pip-audit, Trivy, **OWASP ZAP**; T-011, T-032, T-033 |
-| Secure CI/CD pipeline | Done (validated locally) | **Local — demonstrated** (GitHub Actions workflow ready; not yet run on GitHub) | 6 jobs via `secure-sdlc/` scripts, pre-commit hooks, 2 project Semgrep rules, supply-chain gate, Trivy gate + SBOMs, nightly integration + ZAP; D-021, T-037, T-038 |
+| Secure CI/CD pipeline | **Done (verified on GitHub Actions)** | **Runs on GitHub** | 6 jobs via `secure-sdlc/` scripts, pre-commit hooks, 2 project Semgrep rules, supply-chain gate, Trivy gate + SBOMs, nightly integration + ZAP; D-021, T-037, T-038 |
 
 ## Day log
 
@@ -113,6 +113,20 @@ A component is only marked **Done (verified)** when a recorded test in
   three commits on `main` (history Gitleaks-clean; nothing pushed).
 - CI pipeline: `.github/workflows/security-pipeline.yml` + `secure-sdlc/` scripts + `.pre-commit-config.yaml`. Every job validated locally.
   The new dependency gate found **F-033** (transitive packages < 14 days): re-locked; images now API 0.2.3, AI 0.1.1.
+- Pushed to a private GitHub repository; the first GitHub runs exposed F-034 (vendor images not pulled) and F-035 (runner UID
+  mismatch for Keycloak secret files). Both fixed; **the full pipeline now runs cleanly on GitHub** (T-041).
+
+### 2026-12-03: Assessment answers
+- Brief received. `ASSESSMENT_RESPONSES.md` written for 1A(a–f), 1B(1–6) and 2(a–g), citing tests and evidence. 1B.3 is a design
+  pending the Wazuh build; Section 2 is a draft for the owner to personalise.
+
+### 2026-12-03: SIEM (Wazuh)
+- Wazuh 4.14.10 manager (no indexer, no `vm.max_map_count` change), no network, read-only log mounts (D-022).
+- Onboarded the Claims API audit log, AI proxy audit log and WAF audit log; real-time FIM on a sandbox claims store.
+- 23 custom rules; validated with `wazuh-logtest` and a live run (T-043). Found and fixed my own WAF rule defect (F-036).
+- 1B.3 answer updated with real results.
+- Fixed a documentation defect: findings F-016 to F-035 had been inserted inside the F-001 detail text instead of the
+  findings table (my insertion offset bug on Day 2). All 35 rows are now one contiguous table; row text unchanged.
 
 ## Day 2 priorities (proposed, in order)
 

@@ -307,6 +307,22 @@ Status values: **Approved** (decided by the owner), **Proposed** (awaiting owner
 
 ---
 
+## D-022 — SIEM deployment (owner: "lets work w wazuh and keep suricata as documented design", 2026-12-03)
+
+1. **Wazuh 4.14.10 manager only** (`wazuh/wazuh-manager@sha256:eabfa7ee…`; 4.14.11 is < 14 days old). No indexer or
+   dashboard, so **no `vm.max_map_count` change** and ~0.4 GB RAM instead of ~4 GB. Alerts in `alerts.json`.
+2. **Isolation:** `network_mode: none`; every log source mounted **read-only**; Compose profile `siem`; 1 GB memory limit.
+   The vendor image runs its processes as root inside the container (accepted for the lab; F-037).
+3. **Log sources:** Claims API audit, AI proxy audit, ModSecurity audit (JSON lines, built-in JSON decoder); real-time FIM
+   on a sandbox claims store (`siem/fim-sandbox/`, git-ignored).
+4. **App change:** optional audit-file output (`AUDIT_LOG_PATH`) in the API and AI proxy, same content as stdout, written to
+   dedicated volumes. Off in the test container. Images: API 0.2.4, AI 0.1.2.
+5. **Suricata:** documented design only. Its rules are tested with **synthetic** EVE events (`siem/simulate.py`, every event
+   labelled `"lab_note": "SYNTHETIC"`).
+6. **Time limit:** about 3 hours (owner-approved); the test containers aren't running during the phase.
+
+---
+
 ## Pending decisions
 
 None. P-001 to P-005 were approved on 2026-12-01 and recorded as D-009 to D-013.
