@@ -38,6 +38,11 @@ if not log.handlers:
     _h = logging.StreamHandler()
     _h.setFormatter(logging.Formatter("%(message)s"))
     log.addHandler(_h)
+if os.environ.get("AUDIT_LOG_PATH"):           # optional JSON-lines file for SIEM collection (hash + counts only)
+    os.makedirs(os.path.dirname(os.environ["AUDIT_LOG_PATH"]), exist_ok=True)
+    _f = logging.FileHandler(os.environ["AUDIT_LOG_PATH"], encoding="utf-8")
+    _f.setFormatter(logging.Formatter("%(message)s"))
+    log.addHandler(_f)
 _REQUEST_ID = re.compile(r"^[0-9a-fA-F-]{36}$")
 SECURITY_HEADERS = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
                     "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'", "Referrer-Policy": "no-referrer"}

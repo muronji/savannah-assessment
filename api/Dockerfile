@@ -18,7 +18,8 @@ RUN apt-get update \
  && apt-get -y upgrade \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd --system --gid 10001 app \
- && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
+ && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app \
+ && mkdir -p /var/log/claims && chown 10001:10001 /var/log/claims
 COPY requirements.lock.txt .
 RUN pip install -r requirements.lock.txt
 

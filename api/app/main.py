@@ -6,6 +6,7 @@ In the proposed AWS design, the same routers run in Lambda behind API Gateway
 """
 from __future__ import annotations
 
+import os
 import re
 import uuid
 from collections.abc import AsyncIterator
@@ -14,6 +15,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
+from app.audit import enable_audit_file
 from app.auth import JWKSKeyResolver, KeyResolver, TokenValidator
 from app.config import Settings, load_settings
 from app.db import Database
@@ -28,6 +30,8 @@ _REQUEST_ID_RE = re.compile(r"^[0-9a-fA-F-]{36}$")
 
 def create_app(settings: Settings | None = None, key_resolver: KeyResolver | None = None) -> FastAPI:
     settings = settings or load_settings()
+    if os.environ.get("AUDIT_LOG_PATH"):
+        enable_audit_file(os.environ["AUDIT_LOG_PATH"])
     db = Database(settings.database_url)
 
     @asynccontextmanager

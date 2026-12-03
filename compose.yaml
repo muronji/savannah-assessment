@@ -44,6 +44,9 @@ volumes:
   pgdata: {}
   keycloak-data: {}   # Keycloak dev-mode H2 database (realm state, rotated keys, events)
   waf-audit: {}       # ModSecurity JSON audit log (no request headers or bodies)
+  api-audit: {}       # Claims API audit events (JSON lines) -> Wazuh
+  ai-audit: {}        # AI proxy guardrail decisions (JSON lines) -> Wazuh
+  wazuh-logs: {}      # Wazuh manager alerts (alerts.json) and internal logs
   mockllm-log: {}     # TEST-ONLY: prompts received by the mock model (synthetic), proves masking (D-018 #11)
 
 x-api-env: &api-env
@@ -52,6 +55,7 @@ x-api-env: &api-env
   OIDC_AUDIENCE: ${OIDC_AUDIENCE:?set OIDC_AUDIENCE in .env}
   OIDC_JWKS_URL: ${OIDC_JWKS_URL:?set OIDC_JWKS_URL in .env}
   MAX_TOKEN_LIFETIME_SECONDS: ${MAX_TOKEN_LIFETIME_SECONDS:-300}   # = Keycloak token lifespan; longer tokens rejected
+  AUDIT_LOG_PATH: /var/log/claims/audit.jsonl                       # also write audit events to a file for the SIEM
 
 services:
   db:
@@ -110,10 +114,12 @@ services:
 
   api:
     build: { context: ./api, target: runtime }
-    image: claims-lab-api:0.2.3
+    image: claims-lab-api:0.2.4
     environment: *api-env
     # No published port (D-018): reachable only through waf -> apisix, or internally by the test container.
     networks: [data, identity, backend]
+    volumes:
+      - api-audit:/var/log/claims          # JSON audit events for the SIEM (Wazuh reads read-only)
     depends_on:
       db: { condition: service_healthy }
       keycloak: { condition: service_healthy }
@@ -126,9 +132,10 @@ services:
   api-tests:
     profiles: [test]
     build: { context: ./api, target: test }
-    image: claims-lab-api-tests:0.2.3
+    image: claims-lab-api-tests:0.2.4
     environment:
       <<: *api-env
+      AUDIT_LOG_PATH: ""             # tests exercise the file output explicitly (test_audit_file.py)
       # Admin connection used ONLY by the test suite to reset tables and check privileges.
       ADMIN_DATABASE_URL: postgresql://claims_admin:${POSTGRES_PASSWORD}@db:5432/claims
       APP_DATABASE_URL: postgresql://claims_app:${APP_DB_PASSWORD}@db:5432/claims
@@ -155,14 +162,17 @@ services:
   ai-proxy:
     # AI security proxy (D-012, D-018): token + ai:assist, input/output guardrails, mock model only. No database access.
     build: { context: ./ai-proxy, target: runtime }
-    image: claims-lab-ai:0.1.1
+    image: claims-lab-ai:0.1.2
     environment:
       OIDC_ISSUER: ${OIDC_ISSUER:?set OIDC_ISSUER in .env}
       OIDC_AUDIENCE: ${OIDC_AUDIENCE:?set OIDC_AUDIENCE in .env}
       OIDC_JWKS_URL: ${OIDC_JWKS_URL:?set OIDC_JWKS_URL in .env}
       MAX_TOKEN_LIFETIME_SECONDS: ${MAX_TOKEN_LIFETIME_SECONDS:-300}
       MOCK_LLM_URL: http://mock-llm:8000/v1/generate
+      AUDIT_LOG_PATH: /var/log/claims/audit.jsonl
     networks: [backend, identity, ai-internal]
+    volumes:
+      - ai-audit:/var/log/claims           # guardrail decisions (hash + counts only) for the SIEM
     depends_on:
       keycloak: { condition: service_healthy }
       mock-llm: { condition: service_healthy }
@@ -175,7 +185,7 @@ services:
 
   mock-llm:
     # Deterministic mock model (D-012). Internal only: reachable from ai-proxy, nothing else. No external AI provider.
-    image: claims-lab-ai:0.1.1
+    image: claims-lab-ai:0.1.2
     command: ["uvicorn", "mock_llm.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-server-header"]
     environment:
       MOCK_LOG_RECEIVED: "true"          # TEST-ONLY evidence log of received (masked) prompts
@@ -246,3 +256,21 @@ services:
     mem_limit: 256m
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
+
+  wazuh-manager:
+    # SIEM (D-022). Manager only: no indexer/dashboard, so no vm.max_map_count change. Alerts go to
+    # /var/ossec/logs/alerts/alerts.json. No network at all: it only reads the mounted logs below, read-only.
+    # Runs as root inside the container (vendor image design); no published ports, no Docker socket.
+    profiles: ["siem"]
+    image: wazuh/wazuh-manager:4.14.10@sha256:eabfa7ee4e63acb51c2130fa0583e30f843d030b091cf45a4fbd93d78fa21517
+    network_mode: none
+    volumes:
+      - ./siem/wazuh/ossec.conf:/wazuh-config-mount/etc/ossec.conf:ro
+      - ./siem/wazuh/local_rules.xml:/wazuh-config-mount/etc/rules/local_rules.xml:ro
+      - api-audit:/var/log/claims/api:ro
+      - ai-audit:/var/log/claims/ai:ro
+      - waf-audit:/var/log/claims-waf:ro
+      - ./siem/fim-sandbox:/var/claims-fim:ro          # ransomware demo: synthetic claim documents (git-ignored)
+      - ./siem/synthetic:/var/log/synthetic:ro         # SYNTHETIC Suricata EVE events (Shadow AI demo)
+    mem_limit: 1g
+    restart: "no"

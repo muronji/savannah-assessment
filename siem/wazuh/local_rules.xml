@@ -1,0 +1,183 @@
+<!--
+  Claims Platform custom Wazuh rules (IDs 100100-100199).
+  Sources (all JSON lines, decoded by Wazuh's built-in JSON decoder; see ossec.conf):
+    100100-100109  Claims API audit log        (log_source=claims_api_audit)
+    100110-100119  AI security proxy audit log (log_source=ai_proxy_audit)
+    100120-100129  ModSecurity WAF audit log   (transaction.*)
+    100130-100139  Ransomware: FIM on the claims document store (/var/claims-fim)
+    100140-100149  Shadow AI: Suricata TLS/DNS events (SENSOR NOT DEPLOYED: tested with synthetic EVE events)
+-->
+
+<!-- ============================ Claims API ============================ -->
+<group name="claims,claims_api,">
+  <rule id="100100" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="log_source">^claims_api_audit$</field>
+    <description>Claims API audit event</description>
+  </rule>
+
+  <rule id="100101" level="6">
+    <if_sid>100100</if_sid>
+    <field name="reason">^not_found_or_not_owner$</field>
+    <description>Claims API: $(client_id) denied access to a record it does not own (possible BOLA probe)</description>
+    <group>access_denied,bola,</group>
+  </rule>
+
+  <rule id="100102" level="12" frequency="10" timeframe="300">
+    <if_matched_sid>100101</if_matched_sid>
+    <same_field>client_id</same_field>
+    <description>Claims API: 10+ cross-tenant denials for $(client_id) in 5 minutes (tenant enumeration)</description>
+    <mitre><id>T1190</id></mitre>
+    <group>bola,enumeration,</group>
+  </rule>
+
+  <rule id="100103" level="5">
+    <if_sid>100100</if_sid>
+    <field name="reason">^missing_token$|^invalid_token$</field>
+    <description>Claims API: request rejected, $(reason)</description>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="100104" level="10" frequency="20" timeframe="120">
+    <if_matched_sid>100103</if_matched_sid>
+    <description>Claims API: 20+ token failures in 2 minutes (token guessing or replay)</description>
+    <mitre><id>T1110</id></mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="100105" level="7">
+    <if_sid>100100</if_sid>
+    <field name="reason">^not_payor$|^not_provider$|^no_organisation_binding$|^organisation_not_registered$</field>
+    <description>Claims API: $(client_id) attempted an action outside its role ($(reason))</description>
+    <group>access_denied,privilege_misuse,</group>
+  </rule>
+
+  <rule id="100106" level="4">
+    <if_sid>100100</if_sid>
+    <field name="reason">^invalid_transition$|^unknown_payor$|^duplicate_registration$</field>
+    <description>Claims API: business-rule violation ($(reason)) by $(client_id)</description>
+  </rule>
+
+  <rule id="100107" level="9">
+    <if_sid>100100</if_sid>
+    <field name="reason">^jwks_unavailable$</field>
+    <description>Claims API: identity provider keys unavailable, requests failing closed</description>
+    <group>availability,</group>
+  </rule>
+</group>
+
+<!-- ============================ AI security proxy ============================ -->
+<group name="claims,ai_proxy,">
+  <rule id="100110" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="log_source">^ai_proxy_audit$</field>
+    <description>AI proxy audit event</description>
+  </rule>
+
+  <rule id="100111" level="3">
+    <if_sid>100110</if_sid>
+    <field name="decision">^allow$</field>
+    <description>AI proxy: sanctioned AI request by $(client_id) (PII masked before the model)</description>
+    <group>sanctioned_ai,</group>
+  </rule>
+
+  <rule id="100112" level="8">
+    <if_sid>100110</if_sid>
+    <field name="decision">^block$</field>
+    <description>AI proxy: prompt from $(client_id) blocked ($(reason), rule $(rule))</description>
+    <group>prompt_injection,</group>
+  </rule>
+
+  <rule id="100113" level="12">
+    <if_sid>100110</if_sid>
+    <field name="decision">^block_output$</field>
+    <description>AI proxy: model output blocked ($(reason)), possible system-prompt or secret leak</description>
+    <group>data_leak,</group>
+  </rule>
+
+  <rule id="100114" level="12" frequency="5" timeframe="300">
+    <if_matched_sid>100112</if_matched_sid>
+    <same_field>client_id</same_field>
+    <description>AI proxy: 5+ blocked prompts from $(client_id) in 5 minutes (repeated jailbreak attempts)</description>
+    <group>prompt_injection,</group>
+  </rule>
+</group>
+
+<!-- ============================ WAF (ModSecurity + OWASP CRS) ============================ -->
+<group name="claims,waf,">
+  <rule id="100120" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="transaction.unique_id">\.+</field>
+    <description>WAF transaction</description>
+  </rule>
+
+  <rule id="100121" level="6">
+    <if_sid>100120</if_sid>
+    <!-- is_interrupted=true only when ModSecurity itself stopped the request. Matching http_code=403 instead would
+         also count upstream denials (e.g. AI proxy 403s) that merely pass through the WAF (found in live testing). -->
+    <field name="transaction.is_interrupted">^true$</field>
+    <description>WAF blocked a request from $(transaction.client_ip) to $(transaction.request.uri) (HTTP $(transaction.response.http_code))</description>
+    <group>attack,web,</group>
+  </rule>
+
+  <rule id="100122" level="10" frequency="10" timeframe="120">
+    <if_matched_sid>100121</if_matched_sid>
+    <same_field>transaction.client_ip</same_field>
+    <description>WAF: 10+ blocked requests from $(transaction.client_ip) in 2 minutes (active attack or scanner)</description>
+    <mitre><id>T1190</id></mitre>
+    <group>attack,web,</group>
+  </rule>
+</group>
+
+<!-- ============================ Ransomware (FIM) ============================ -->
+<group name="claims,ransomware,">
+  <rule id="100130" level="3">
+    <if_group>syscheck</if_group>
+    <field name="file">^/var/claims-fim/</field>
+    <description>Claims document store: file change $(file)</description>
+  </rule>
+
+  <rule id="100131" level="12">
+    <if_sid>100130</if_sid>
+    <field name="file" type="pcre2">(?i)\.(locked|encrypted|enc|crypt|crypted|ransom)$</field>
+    <description>Ransomware indicator: file with encryption extension in claims store ($(file))</description>
+    <mitre><id>T1486</id></mitre>
+  </rule>
+
+  <rule id="100132" level="13">
+    <if_sid>100130</if_sid>
+    <field name="file" type="pcre2">(?i)(how_?to_?(decrypt|restore)|restore_?(my_?)?files|decrypt_?instructions)[^/]*$</field>
+    <description>Ransomware indicator: ransom note created in claims store ($(file))</description>
+    <mitre><id>T1486</id></mitre>
+  </rule>
+
+  <rule id="100133" level="15" frequency="10" timeframe="120">
+    <if_matched_sid>100131</if_matched_sid>
+    <description>RANSOMWARE: 10+ files encrypted in the claims store within 2 minutes, isolate the host</description>
+    <mitre><id>T1486</id></mitre>
+  </rule>
+</group>
+
+<!-- ============================ Shadow AI (Suricata) ============================ -->
+<!-- 86603 = Suricata DNS, 86604 = Suricata TLS (built-in 0475-suricata_rules.xml) -->
+<group name="claims,shadow_ai,">
+  <rule id="100140" level="10">
+    <if_sid>86604</if_sid>
+    <field name="tls.sni" type="pcre2">(?i)(^|\.)(chatgpt\.com|chat\.openai\.com|gemini\.google\.com|claude\.ai|perplexity\.ai|chat\.deepseek\.com|copilot\.microsoft\.com|poe\.com)$</field>
+    <description>Shadow AI: $(src_ip) opened a TLS session to consumer AI service $(tls.sni)</description>
+    <mitre><id>T1567</id></mitre>
+  </rule>
+
+  <rule id="100141" level="7">
+    <if_sid>86603</if_sid>
+    <field name="dns.rrname" type="pcre2">(?i)(^|\.)(chatgpt\.com|chat\.openai\.com|gemini\.google\.com|claude\.ai|perplexity\.ai|chat\.deepseek\.com|copilot\.microsoft\.com|poe\.com)$</field>
+    <description>Shadow AI: $(src_ip) resolved consumer AI domain $(dns.rrname)</description>
+  </rule>
+
+  <rule id="100142" level="12" frequency="5" timeframe="600">
+    <if_matched_sid>100140</if_matched_sid>
+    <same_field>src_ip</same_field>
+    <description>Shadow AI: repeated consumer AI sessions from $(src_ip) in 10 minutes (sustained unsanctioned use)</description>
+    <mitre><id>T1567</id></mitre>
+  </rule>
+</group>

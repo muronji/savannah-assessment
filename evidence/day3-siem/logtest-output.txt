@@ -1,0 +1,276 @@
+
+Starting wazuh-logtest v4.14.10
+Type one log per line
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"log_source":"claims_api_audit","ts":"2026-12-03T10:00:00+00:00","request_id":"r1","client_ip":"10.89.1.5","method":"GET","path":"/api/v1/claims/x","action":"claim.read","outcome":"denied","http_status":404,"reason":"not_found_or_not_owner","client_id":"provider-b","org_type":"provider","provider_id":"b","payor_code":null,"resource_id":"x"}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	action: 'claim.read'
+	client_id: 'provider-b'
+	client_ip: '10.89.1.5'
+	http_status: '404'
+	log_source: 'claims_api_audit'
+	method: 'GET'
+	org_type: 'provider'
+	outcome: 'denied'
+	path: '/api/v1/claims/x'
+	payor_code: 'null'
+	provider_id: 'b'
+	reason: 'not_found_or_not_owner'
+	request_id: 'r1'
+	resource_id: 'x'
+	ts: '2026-12-03T10:00:00+00:00'
+
+**Phase 3: Completed filtering (rules).
+	id: '100101'
+	level: '6'
+	description: 'Claims API: provider-b denied access to a record it does not own (possible BOLA probe)'
+	groups: '['claims', 'claims_api', 'access_denied', 'bola']'
+	firedtimes: '1'
+	mail: 'False'
+**Alert to be generated.
+
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"log_source":"claims_api_audit","ts":"2026-12-03T10:00:00+00:00","action":"claim.list","outcome":"denied","http_status":401,"reason":"invalid_token","client_id":null}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	action: 'claim.list'
+	client_id: 'null'
+	http_status: '401'
+	log_source: 'claims_api_audit'
+	outcome: 'denied'
+	reason: 'invalid_token'
+	ts: '2026-12-03T10:00:00+00:00'
+
+**Phase 3: Completed filtering (rules).
+	id: '100103'
+	level: '5'
+	description: 'Claims API: request rejected, invalid_token'
+	groups: '['claims', 'claims_api', 'authentication_failed']'
+	firedtimes: '1'
+	mail: 'False'
+**Alert to be generated.
+
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"log_source":"claims_api_audit","ts":"2026-12-03T10:00:00+00:00","action":"claim.create","outcome":"denied","http_status":403,"reason":"not_provider","client_id":"payor-a"}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	action: 'claim.create'
+	client_id: 'payor-a'
+	http_status: '403'
+	log_source: 'claims_api_audit'
+	outcome: 'denied'
+	reason: 'not_provider'
+	ts: '2026-12-03T10:00:00+00:00'
+
+**Phase 3: Completed filtering (rules).
+	id: '100105'
+	level: '7'
+	description: 'Claims API: payor-a attempted an action outside its role (not_provider)'
+	groups: '['claims', 'claims_api', 'access_denied', 'privilege_misuse']'
+	firedtimes: '1'
+	mail: 'False'
+**Alert to be generated.
+
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"log_source":"claims_api_audit","ts":"2026-12-03T10:00:00+00:00","action":"claim.list","outcome":"success","http_status":200,"reason":null,"client_id":"provider-a"}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	action: 'claim.list'
+	client_id: 'provider-a'
+	http_status: '200'
+	log_source: 'claims_api_audit'
+	outcome: 'success'
+	reason: 'null'
+	ts: '2026-12-03T10:00:00+00:00'
+
+**Phase 3: Completed filtering (rules).
+	id: '100100'
+	level: '0'
+	description: 'Claims API audit event'
+	groups: '['claims', 'claims_api']'
+	firedtimes: '1'
+	mail: 'False'
+
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"log_source":"ai_proxy_audit","ts":"2026-12-03T10:00:00+00:00","decision":"block","reason":"prompt_injection","rule":"ignore_previous","http_status":403,"client_id":"provider-a"}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	client_id: 'provider-a'
+	decision: 'block'
+	http_status: '403'
+	log_source: 'ai_proxy_audit'
+	reason: 'prompt_injection'
+	rule: 'ignore_previous'
+	ts: '2026-12-03T10:00:00+00:00'
+
+**Phase 3: Completed filtering (rules).
+	id: '100112'
+	level: '8'
+	description: 'AI proxy: prompt from provider-a blocked (prompt_injection, rule ignore_previous)'
+
+	groups: '['claims', 'ai_proxy', 'prompt_injection']'
+	firedtimes: '1'
+	mail: 'False'
+**Alert to be generated.
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"log_source":"ai_proxy_audit","ts":"2026-12-03T10:00:00+00:00","decision":"block_output","reason":"system_prompt_leak","rule":"canary","http_status":502,"client_id":"provider-a"}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	client_id: 'provider-a'
+	decision: 'block_output'
+	http_status: '502'
+	log_source: 'ai_proxy_audit'
+	reason: 'system_prompt_leak'
+	rule: 'canary'
+	ts: '2026-12-03T10:00:00+00:00'
+
+**Phase 3: Completed filtering (rules).
+	id: '100113'
+	level: '12'
+	description: 'AI proxy: model output blocked (system_prompt_leak), possible system-prompt or secret leak'
+	groups: '['claims', 'ai_proxy', 'data_leak']'
+	firedtimes: '1'
+	mail: 'True'
+**Alert to be generated.
+
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"log_source":"ai_proxy_audit","ts":"2026-12-03T10:00:00+00:00","decision":"allow","reason":null,"http_status":200,"client_id":"provider-a"}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	client_id: 'provider-a'
+	decision: 'allow'
+	http_status: '200'
+	log_source: 'ai_proxy_audit'
+	reason: 'null'
+	ts: '2026-12-03T10:00:00+00:00'
+
+**Phase 3: Completed filtering (rules).
+	id: '100111'
+	level: '3'
+	description: 'AI proxy: sanctioned AI request by provider-a (PII masked before the model)'
+	groups: '['claims', 'ai_proxy', 'sanctioned_ai']'
+
+	firedtimes: '1'
+	mail: 'False'
+**Alert to be generated.
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"transaction":{"client_ip":"10.89.0.3","unique_id":"1.2","request":{"method":"GET","uri":"/api/v1/claims?id=1' OR 1=1"},"response":{"http_code":403}}}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	transaction.client_ip: '10.89.0.3'
+	transaction.request.method: 'GET'
+	transaction.request.uri: '/api/v1/claims?id=1' OR 1=1'
+	transaction.response.http_code: '403'
+	transaction.unique_id: '1.2'
+
+**Phase 3: Completed filtering (rules).
+	id: '100120'
+	level: '0'
+	description: 'WAF transaction'
+	groups: '['claims', 'waf']'
+	firedtimes: '1'
+	mail: 'False'
+
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"timestamp":"2026-12-03T10:00:00.000000+0000","event_type":"tls","src_ip":"10.20.30.41","dest_ip":"198.51.100.10","dest_port":443,"lab_note":"SYNTHETIC","tls":{"sni":"chatgpt.com"}}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	dest_ip: '198.51.100.10'
+	dest_port: '443'
+	event_type: 'tls'
+	lab_note: 'SYNTHETIC'
+	src_ip: '10.20.30.41'
+	timestamp: '2026-12-03T10:00:00.000000+0000'
+	tls.sni: 'chatgpt.com'
+
+**Phase 3: Completed filtering (rules).
+	id: '100140'
+	level: '10'
+	description: 'Shadow AI: 10.20.30.41 opened a TLS session to consumer AI service chatgpt.com'
+	groups: '['claims', 'shadow_ai']'
+	firedtimes: '1'
+	mail: 'False'
+	mitre.id: '['T1567']'
+	mitre.tactic: '['Exfiltration']'
+	mitre.technique: '['Exfiltration Over Web Service']'
+**Alert to be generated.
+
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"timestamp":"2026-12-03T10:00:00.000000+0000","event_type":"dns","src_ip":"10.20.30.41","lab_note":"SYNTHETIC","dns":{"type":"query","rrname":"claude.ai"}}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	dns.rrname: 'claude.ai'
+	dns.type: 'query'
+	event_type: 'dns'
+	lab_note: 'SYNTHETIC'
+	src_ip: '10.20.30.41'
+	timestamp: '2026-12-03T10:00:00.000000+0000'
+
+**Phase 3: Completed filtering (rules).
+	id: '100141'
+	level: '7'
+	description: 'Shadow AI: 10.20.30.41 resolved consumer AI domain claude.ai'
+
+	groups: '['claims', 'shadow_ai']'
+	firedtimes: '1'
+	mail: 'False'
+**Alert to be generated.
+
+**Phase 1: Completed pre-decoding.
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	event_type: 'tls'
+	lab_note: 'SYNTHETIC'
+	src_ip: '10.20.30.41'
+	timestamp: '2026-12-03T10:00:00.000000+0000'
+	tls.sni: 'bedrock-runtime.us-east-1.amazonaws.com'
+
+**Phase 3: Completed filtering (rules).
+	id: '86604'
+	level: '0'
+	description: 'Suricata: TLS.'
+
+	groups: '['ids', 'suricata']'
+	firedtimes: '1'
+	mail: 'False'
+
+**Phase 1: Completed pre-decoding.
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	event_type: 'tls'
+	lab_note: 'SYNTHETIC'
+	src_ip: '10.20.30.41'
+	timestamp: '2026-12-03T10:00:00.000000+0000'
+	tls.sni: 'notchatgpt.com.evil.example'
+
+**Phase 3: Completed filtering (rules).
+	id: '86604'
+	level: '0'
+	description: 'Suricata: TLS.'
+	groups: '['ids', 'suricata']'
+	firedtimes: '2'
+	mail: 'False'
+

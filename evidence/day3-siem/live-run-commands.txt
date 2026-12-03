@@ -1,0 +1,7 @@
+# Live SIEM run, 2026-12-03T10:16:32 UTC. Synthetic data only. Commands: siem/attack_traffic.py, siem/simulate.py
+1. BOLA: provider-b -> provider-a's claim: [404, 404, 404, 404, 404, 404, 404, 404, 404, 404, 404, 404]
+2. SQL injection burst through the WAF: [403, 403, 403, 403, 403, 403, 403, 403, 403, 403, 403, 403]
+3. Prompt-injection attempts at the AI proxy: [403, 403, 403, 403, 403, 403]
+created 15 synthetic claim documents; waiting 5 s so FIM sees them as normal files
+renamed 15 files to .locked and dropped HOW_TO_DECRYPT_FILES.txt
+appended 13 synthetic Suricata events to siem/synthetic/suricata-eve.json

@@ -10,6 +10,7 @@ from __future__ import annotations
 import datetime
 import json
 import logging
+import os
 from typing import TYPE_CHECKING, Any
 
 from fastapi import Request
@@ -24,6 +25,19 @@ if not logger.handlers:
     _handler.setFormatter(logging.Formatter("%(message)s"))
     logger.addHandler(_handler)
 logger.propagate = True  # lets tests capture events; uvicorn's root logger does not re-print them
+
+
+def enable_audit_file(path: str) -> None:
+    """Also append audit events to a JSON-lines file for SIEM collection (Wazuh reads it read-only).
+
+    Off unless AUDIT_LOG_PATH is set (create_app). Same JSON line as stdout; still no claim contents or tokens.
+    """
+    if any(isinstance(h, logging.FileHandler) and h.baseFilename == os.path.abspath(path) for h in logger.handlers):
+        return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    handler = logging.FileHandler(path, encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    logger.addHandler(handler)
 
 
 def audit(

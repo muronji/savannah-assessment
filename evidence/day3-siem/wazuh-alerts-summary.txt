@@ -1,0 +1,45 @@
+rule    level count description (grouped)
+100101  L6   x11  Claims API: provider-b denied access to a record it does not own
+100102  L12  x1   Claims API: 10+ cross-tenant denials for provider-b in 5 minutes
+100112  L8   x5   AI proxy: prompt from provider-a blocked
+100114  L12  x1   AI proxy: 5+ blocked prompts from provider-a in 5 minutes
+100121  L6   x1   WAF blocked a request from 10.89.0.3 to /api/v1/claims?status=x%27+OR+%271%27%3D
+100121  L6   x1   WAF blocked a request from 10.89.0.3 to /api/v1/claims?status=x%27+OR+%2710%27%3
+100121  L6   x1   WAF blocked a request from 10.89.0.3 to /api/v1/claims?status=x%27+OR+%2711%27%3
+100121  L6   x1   WAF blocked a request from 10.89.0.3 to /api/v1/claims?status=x%27+OR+%272%27%3D
+100121  L6   x1   WAF blocked a request from 10.89.0.3 to /api/v1/claims?status=x%27+OR+%273%27%3D
+100121  L6   x1   WAF blocked a request from 10.89.0.3 to /api/v1/claims?status=x%27+OR+%274%27%3D
+100121  L6   x1   WAF blocked a request from 10.89.0.3 to /api/v1/claims?status=x%27+OR+%275%27%3D
+100121  L6   x1   WAF blocked a request from 10.89.0.3 to /api/v1/claims?status=x%27+OR+%276%27%3D
+100121  L6   x1   WAF blocked a request from 10.89.0.3 to /api/v1/claims?status=x%27+OR+%277%27%3D
+100121  L6   x1   WAF blocked a request from 10.89.0.3 to /api/v1/claims?status=x%27+OR+%278%27%3D
+100121  L6   x1   WAF blocked a request from 10.89.0.3 to /api/v1/claims?status=x%27+OR+%279%27%3D
+100122  L10  x1   WAF: 10+ blocked requests from 10.89.0.3 in 2 minutes
+100130  L3   x2   Claims document store: file change /var/claims-fim/claim-SYN-0000.json
+100130  L3   x2   Claims document store: file change /var/claims-fim/claim-SYN-0001.json
+100130  L3   x2   Claims document store: file change /var/claims-fim/claim-SYN-0002.json
+100130  L3   x2   Claims document store: file change /var/claims-fim/claim-SYN-0003.json
+100130  L3   x2   Claims document store: file change /var/claims-fim/claim-SYN-0004.json
+100130  L3   x2   Claims document store: file change /var/claims-fim/claim-SYN-0005.json
+100130  L3   x2   Claims document store: file change /var/claims-fim/claim-SYN-0006.json
+100130  L3   x2   Claims document store: file change /var/claims-fim/claim-SYN-0007.json
+100130  L3   x2   Claims document store: file change /var/claims-fim/claim-SYN-0008.json
+100130  L3   x2   Claims document store: file change /var/claims-fim/claim-SYN-0009.json
+100130  L3   x2   Claims document store: file change /var/claims-fim/claim-SYN-0010.json
+100130  L3   x2   Claims document store: file change /var/claims-fim/claim-SYN-0011.json
+100130  L3   x2   Claims document store: file change /var/claims-fim/claim-SYN-0012.json
+100130  L3   x2   Claims document store: file change /var/claims-fim/claim-SYN-0013.json
+100130  L3   x2   Claims document store: file change /var/claims-fim/claim-SYN-0014.json
+100131  L12  x13  Ransomware indicator: file with encryption extension in claims store
+100132  L13  x1   Ransomware indicator: ransom note created in claims store
+100133  L15  x2   RANSOMWARE: 10+ files encrypted in the claims store within 2 minutes, isolate th
+100140  L10  x1   Shadow AI: 10.20.30.41 opened a TLS session to consumer AI service chat.deepseek
+100140  L10  x2   Shadow AI: 10.20.30.41 opened a TLS session to consumer AI service chatgpt.com
+100140  L10  x1   Shadow AI: 10.20.30.41 opened a TLS session to consumer AI service claude.ai
+100140  L10  x1   Shadow AI: 10.20.30.41 opened a TLS session to consumer AI service gemini.google
+100141  L7   x1   Shadow AI: 10.20.30.41 resolved consumer AI domain chat.deepseek.com
+100141  L7   x2   Shadow AI: 10.20.30.41 resolved consumer AI domain chatgpt.com
+100141  L7   x1   Shadow AI: 10.20.30.41 resolved consumer AI domain claude.ai
+100141  L7   x1   Shadow AI: 10.20.30.41 resolved consumer AI domain gemini.google.com
+100141  L7   x1   Shadow AI: 10.20.30.41 resolved consumer AI domain perplexity.ai
+100142  L12  x1   Shadow AI: repeated consumer AI sessions from 10.20.30.41 in 10 minutes

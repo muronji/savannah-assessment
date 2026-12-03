@@ -1,0 +1,12 @@
+{"log_source":"claims_api_audit","ts":"2026-12-03T10:00:00+00:00","request_id":"r1","client_ip":"10.89.1.5","method":"GET","path":"/api/v1/claims/x","action":"claim.read","outcome":"denied","http_status":404,"reason":"not_found_or_not_owner","client_id":"provider-b","org_type":"provider","provider_id":"b","payor_code":null,"resource_id":"x"}
+{"log_source":"claims_api_audit","ts":"2026-12-03T10:00:00+00:00","action":"claim.list","outcome":"denied","http_status":401,"reason":"invalid_token","client_id":null}
+{"log_source":"claims_api_audit","ts":"2026-12-03T10:00:00+00:00","action":"claim.create","outcome":"denied","http_status":403,"reason":"not_provider","client_id":"payor-a"}
+{"log_source":"claims_api_audit","ts":"2026-12-03T10:00:00+00:00","action":"claim.list","outcome":"success","http_status":200,"reason":null,"client_id":"provider-a"}
+{"log_source":"ai_proxy_audit","ts":"2026-12-03T10:00:00+00:00","decision":"block","reason":"prompt_injection","rule":"ignore_previous","http_status":403,"client_id":"provider-a"}
+{"log_source":"ai_proxy_audit","ts":"2026-12-03T10:00:00+00:00","decision":"block_output","reason":"system_prompt_leak","rule":"canary","http_status":502,"client_id":"provider-a"}
+{"log_source":"ai_proxy_audit","ts":"2026-12-03T10:00:00+00:00","decision":"allow","reason":null,"http_status":200,"client_id":"provider-a"}
+{"transaction":{"client_ip":"10.89.0.3","unique_id":"1.2","request":{"method":"GET","uri":"/api/v1/claims?id=1' OR 1=1"},"response":{"http_code":403}}}
+{"timestamp":"2026-12-03T10:00:00.000000+0000","event_type":"tls","src_ip":"10.20.30.41","dest_ip":"198.51.100.10","dest_port":443,"lab_note":"SYNTHETIC","tls":{"sni":"chatgpt.com"}}
+{"timestamp":"2026-12-03T10:00:00.000000+0000","event_type":"dns","src_ip":"10.20.30.41","lab_note":"SYNTHETIC","dns":{"type":"query","rrname":"claude.ai"}}
+{"timestamp":"2026-12-03T10:00:00.000000+0000","event_type":"tls","src_ip":"10.20.30.41","lab_note":"SYNTHETIC","tls":{"sni":"bedrock-runtime.us-east-1.amazonaws.com"}}
+{"timestamp":"2026-12-03T10:00:00.000000+0000","event_type":"tls","src_ip":"10.20.30.41","lab_note":"SYNTHETIC","tls":{"sni":"notchatgpt.com.evil.example"}}

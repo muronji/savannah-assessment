@@ -161,3 +161,7 @@ secrets/
 # CI job outputs (reports, SBOMs, Trivy cache): uploaded as artifacts in CI, never committed
 ci-reports/
 .trivy-cache/
+
+# SIEM lab: generated demo data (synthetic documents and Suricata events)
+siem/fim-sandbox/
+siem/synthetic/
