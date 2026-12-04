@@ -118,7 +118,7 @@ the AI proxy can reach the model. I verified this in testing (T-029, T-030).
 | Egress control | Internal Docker networks | **VPC endpoints** + **AWS Network Firewall** allow-list |
 
 I chose a **REST API** rather than an HTTP API because AWS WAF and usage plans are only available for REST APIs (AWS
-documentation; see the review notes).
+documentation: [Choose between REST APIs and HTTP APIs](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html)).
 
 **How the API knows which organisation is calling.** Locally, Keycloak adds a signed organisation claim to each token. On
 AWS I wouldn't rely on a custom claim. Instead, each organisation gets its own Cognito app client, and the API looks up
