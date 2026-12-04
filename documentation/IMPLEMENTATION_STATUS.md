@@ -34,7 +34,7 @@ A component is only marked **Done (verified)** when a recorded test in
 | WAF (ModSecurity v3 + OWASP CRS 4.30.0) | Done (verified) | **Local — demonstrated** | PL1 blocking, JSON audit log without headers/bodies, only published entry point (127.0.0.1:8080); 7 attack classes blocked; T-029 |
 | Rate limiting | Done (verified), per client IP | **Local — demonstrated** | 60/min (10/min provider registration and AI); spoofed forwarding headers ignored; per-identity limits not implemented (F-028); T-029, T-030 |
 | AI proxy and guardrails | Done (verified) | **Local — demonstrated** | Separate FastAPI service, mock model only; injection/secret blocking, PII/PHI masking before the model, output inspection with canary; 64 unit/app + 11 end-to-end tests; limitations F-026, F-027 |
-| SIEM (Wazuh) | **Done (manager only)** | **Local — demonstrated** | 4 log sources, FIM, 23 rules; Suricata designed (D-022, T-043) |
+| SIEM (Wazuh) | **Done (manager only)** | **Local — demonstrated** | 3 live log sources + FIM, 23 rules; Suricata rules tested with synthetic events (D-022, T-043) |
 | Security scanning (manual run) | Done (findings triaged) | Local | Gitleaks, Bandit, Semgrep, pip-audit, Trivy, **OWASP ZAP**; T-011, T-032, T-033 |
 | Secure CI/CD pipeline | **Done (verified on GitHub Actions)** | **Runs on GitHub** | 6 jobs via `secure-sdlc/` scripts, pre-commit hooks, 2 project Semgrep rules, supply-chain gate, Trivy gate + SBOMs, nightly integration + ZAP; D-021, T-037, T-038 |
 

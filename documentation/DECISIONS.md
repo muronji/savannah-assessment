@@ -102,7 +102,7 @@ Status values: **Approved** (decided by the owner), **Proposed** (awaiting owner
   plugins throttle traffic.
 - **Rule:** the gateway is not trusted alone. The APIs **independently** validate tokens and
   enforce business-level authorisation (which provider owns which claim).
-- **AWS mapping:** CRS ≈ AWS WAF managed rule groups; APISIX ≈ Amazon API Gateway (JWT authoriser
+- **AWS mapping:** CRS ≈ AWS WAF managed rule groups; APISIX ≈ Amazon API Gateway REST API (Cognito authoriser; corrected in D-023, originally JWT authoriser
   and throttling).
 
 ## D-011 (was P-003) — Identity: Keycloak, OAuth 2.0 client credentials
@@ -320,6 +320,26 @@ Status values: **Approved** (decided by the owner), **Proposed** (awaiting owner
 5. **Suricata:** documented design only. Its rules are tested with **synthetic** EVE events (`siem/simulate.py`, every event
    labelled `"lab_note": "SYNTHETIC"`).
 6. **Time limit:** about 3 hours (owner-approved); the test containers aren't running during the phase.
+
+---
+
+## D-023 — Corrections after external review (owner: "approve as recommended", 2026-12-03)
+
+1. **API Gateway type:** the proposed AWS design uses an API Gateway **REST API** (regional), not an HTTP API. AWS WAF web
+   ACLs and usage plans aren't available for HTTP APIs. Authorisation: Cognito user pool authoriser with OAuth scopes per
+   method; usage plans with an API key per client for quotas (keys meter, they don't authenticate).
+2. **Organisation identity on AWS:** one Cognito app client per organisation; the API maps the token's `client_id` to the
+   organisation in a registration table. No dependency on custom claims in machine-to-machine tokens (pre-token Lambda
+   kept as an alternative: it needs the Cognito Essentials or Plus plan and the V3_0 trigger event for M2M tokens,
+   confirmed in AWS documentation on 2026-12-03). Cognito access tokens have no `aud`, so the audience check
+   becomes a `client_id` + scope-prefix check.
+3. **Regions:** `us-east-1` is the assessment region (D-007). Proposed production: `af-south-1` for data. Bedrock in
+   Cape Town is mainly Global cross-Region inference (worldwide processing), so the AI proxy calls Bedrock in `eu-west-1`
+   with an EU geographic inference profile and an SCP denies Global inference (AWS docs, checked 2026-12-03). Masked
+   prompts only; DPO to assess the transfer. Fallback: everything in `eu-west-1`.
+4. **Documentation accuracy:** SIEM source table (3 live sources, FIM, synthetic Suricata, APISIX/Keycloak planned); no
+   automatic host isolation; Shadow AI matches show contact, not data submission; incident 2(c) left open pending provider
+   deletion; Section 2 personal and policy statements flagged for the owner.
 
 ---
 

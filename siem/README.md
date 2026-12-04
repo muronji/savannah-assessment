@@ -5,7 +5,7 @@ reads the platform's JSON logs from read-only volume mounts and writes alerts to
 
 | File | Purpose |
 |---|---|
-| `wazuh/ossec.conf` | Vendor default with indexer/vulnerability detection off, FIM on `/var/claims-fim`, and 4 log sources |
+| `wazuh/ossec.conf` | Vendor default with indexer/vulnerability detection off, FIM on `/var/claims-fim`, 3 live log sources and 1 synthetic (Suricata) |
 | `wazuh/local_rules.xml` | 23 custom rules (IDs 100100-100142): Claims API, AI proxy, WAF, ransomware (FIM), Shadow AI (Suricata) |
 | `attack_traffic.py` | Live attacks with real tokens through WAF → gateway (BOLA enumeration, SQLi burst, jailbreaks) |
 | `simulate.py` | Harmless ransomware simulator (sandbox folder only) and **synthetic** Suricata events for Shadow AI |

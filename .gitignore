@@ -165,3 +165,8 @@ ci-reports/
 # SIEM lab: generated demo data (synthetic documents and Suricata events)
 siem/fim-sandbox/
 siem/synthetic/
+
+# Generated submission package (scripts/build_submission.sh)
+submission/
+# Candidate-only review notes (kept locally, never submitted)
+documentation/REVIEW_NOTES.md

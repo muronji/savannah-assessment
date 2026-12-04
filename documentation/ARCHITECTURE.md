@@ -24,9 +24,9 @@ flowchart LR
         PY["Payor systems<br/>(insurers)"]
     end
 
-    subgraph AWS["AWS account · us-east-1"]
+    subgraph AWS["AWS account · us-east-1 (assessment; production region proposed: af-south-1)"]
         WAF["AWS WAF<br/>managed rule groups<br/><b>PROPOSED</b><br/>(read allowed; nothing it can protect is permitted)"]
-        APIGW["Amazon API Gateway<br/>JWT authoriser + throttling<br/><b>SCP-DENIED</b>"]
+        APIGW["Amazon API Gateway REST API<br/>Cognito authoriser + usage plans<br/><b>SCP-DENIED</b>"]
         COG["Amazon Cognito<br/>client credentials + scopes<br/><b>SCP-DENIED</b>"]
 
         subgraph VPC["VPC · private subnets"]
@@ -141,9 +141,9 @@ application maps to API Gateway and Lambda.
 
 | Concern | Local | AWS (proposed) | Account status |
 |---|---|---|---|
-| Edge filtering | ModSecurity + CRS | AWS WAF (`AWSManagedRulesCommonRuleSet`, `AWSManagedRulesSQLiRuleSet`, rate-based rule) | WAF read allowed; nothing it can attach to is permitted except CloudFront |
-| Routing, token check, throttling | APISIX `openid-connect`, `limit-req` / `limit-count` | API Gateway HTTP API: JWT authoriser, stage throttling | SCP-denied |
-| Identity | Keycloak realm, 2 confidential clients, client scopes | Cognito user pool, app clients, resource server + custom scopes | SCP-denied |
+| Edge filtering | ModSecurity + CRS | AWS WAF web ACL on the API Gateway **REST API** stage (`AWSManagedRulesCommonRuleSet`, `AWSManagedRulesSQLiRuleSet`, rate-based rule) | WAF read allowed; nothing it can attach to is permitted except CloudFront |
+| Routing, token check, throttling | APISIX `openid-connect`, `limit-req` / `limit-count` | API Gateway **REST API**: Cognito user pool authoriser with OAuth scopes per method, stage throttling, usage plans + API key per client (HTTP APIs support neither AWS WAF nor usage plans) | SCP-denied |
+| Identity | Keycloak realm, confidential clients, client scopes, signed org claim | Cognito user pool, one app client per organisation, resource server + custom scopes; the API maps `client_id` → organisation in a registration table (D-023) | SCP-denied |
 | Business logic | FastAPI routers | Lambda functions | SCP-denied |
 | Data | PostgreSQL 16 container, least-privilege app role | RDS PostgreSQL, IAM database auth or Secrets Manager rotation, KMS encryption | SCP-denied |
 | AI | AI proxy + mock model | Lambda + Bedrock + Bedrock Guardrails | Bedrock pending verification; Guardrails SCP-denied |
@@ -164,16 +164,16 @@ sequenceDiagram
     participant P as provider-system
     participant C as Cognito (token endpoint)
     participant W as AWS WAF
-    participant G as API Gateway (HTTP API)
+    participant G as API Gateway (REST API)
     participant L as Lambda (Claims API)
     participant R as RDS PostgreSQL
     P->>C: client_credentials (client ID + secret)
     C-->>P: RS256 access token, 5-15 min, scope "claims:submit claims:read"
-    P->>W: POST /api/v1/claims + Bearer token
+    P->>W: POST /api/v1/claims + Bearer token + x-api-key (usage plan)
     W->>G: request passes managed rules + rate-based rule
-    G->>G: JWT authoriser: signature, iss, aud, exp, route scope
+    G->>G: Cognito authoriser: signature, iss, exp, method OAuth scope, usage-plan quota
     G->>L: event + verified claims
-    L->>L: same app code: validate again, scope + ownership checks, Pydantic validation
+    L->>L: same app code: validate again, client_id → organisation lookup, scope + ownership checks, Pydantic validation
     L->>R: parameterised INSERT as least-privilege DB role
     L-->>P: 201 + claim (request ID in header)
 ```
@@ -186,10 +186,10 @@ sequenceDiagram
 | `providers` router (`/api/v1/providers…`) | Lambda function **`provider-api`** | One function per router keeps each IAM role and blast radius small. |
 | `claims` router (`/api/v1/claims…`) | Lambda function **`claims-api`** | |
 | Route list in `/openapi.json` | API Gateway **routes**, imported from the OpenAPI document | Routes not in the spec don't exist at the gateway. |
-| `require_scopes(...)` per route | API Gateway **JWT authoriser** with `authorizationScopes` per route | The gateway rejects missing scopes early. The Lambda still re-checks them (defence in depth). |
-| `TokenValidator` (iss, aud, exp, RS256, lifetime) | JWT authoriser `issuer` + `audience`, Cognito-managed signing keys | Cognito publishes its JWKS at `https://cognito-idp.us-east-1.amazonaws.com/<pool-id>/.well-known/jwks.json`. |
+| `require_scopes(...)` per route | API Gateway REST API **Cognito user pool authoriser** with OAuth scopes per method (`claims-api/claims:submit`) | The gateway rejects missing scopes early. The Lambda still re-checks them (defence in depth). |
+| `TokenValidator` (iss, aud, exp, RS256, lifetime) | Cognito authoriser (issuer, signature, expiry) + the same in-code validation. Cognito access tokens have no `aud`: the code checks `client_id` and the resource-server scope prefix instead | Cognito publishes its JWKS at `https://cognito-idp.us-east-1.amazonaws.com/<pool-id>/.well-known/jwks.json`. |
 | Ownership checks in SQL `WHERE` clauses | Stay in the Lambda | API Gateway can't know which provider owns claim X. This must remain application logic. |
-| Pydantic models (`extra="forbid"`, patterns, ranges) | Stay in the Lambda; optionally also API Gateway request validation (REST API) | The gateway does a coarse check; the code keeps the strict rules. |
+| Pydantic models (`extra="forbid"`, patterns, ranges) | Stay in the Lambda; optionally also API Gateway request validation | The gateway does a coarse check; the code keeps the strict rules. |
 | JSON audit events on stdout | **CloudWatch Logs** (Lambda stdout goes there automatically) → metric filters → alarms | Same JSON format, so the same detection logic applies. |
 | `DATABASE_URL` from `.env` | **Secrets Manager** secret (rotation enabled) or **RDS IAM authentication** | The Lambda execution role may read only that one secret. |
 | `claims_app` least-privilege role | Same PostgreSQL role on **RDS**, inside private subnets | RDS gets no public IP; it's reachable only from the Lambda security group. |
@@ -235,9 +235,9 @@ sequenceDiagram
     K-->>C: RS256 JWT, 300 s: iss=http://localhost:8081/realms/claims, aud=claims-api, azp, scope, provider_id|payor_code
     C->>A: Bearer JWT
     A->>A: header alg must be RS256 (none/HS256 rejected)
-    A->>K: GET /certs over the internal identity network (cached 5 min; unknown kid -> refresh, max once per 30 s)
+    A->>K: GET /certs over the internal identity network (cached 5 min, unknown kid -> refresh, max once per 30 s)
     A->>A: verify signature, exact iss, aud, exp/iat (30 s skew), lifetime <= MAX_TOKEN_LIFETIME
-    A->>A: exactly one org claim; required scopes; org type per route
+    A->>A: exactly one org claim, required scopes, org type per route
     A->>D: organisation registered? then ownership-scoped SQL
     A-->>C: 2xx / 401 / 403 / 404 / 422 / 503 (fail closed), JSON audit event
 ```
@@ -261,7 +261,7 @@ sequenceDiagram
 | Machine identity | Keycloak confidential clients, client secret | Cognito app clients with client secret, or `private_key_jwt` via a federated IdP |
 | Permissions | Keycloak client scopes → `scope` claim | Cognito resource server `claims-api` with custom scopes |
 | Org binding | Hard-coded claim mapper per client | Pre-token-generation Lambda trigger adds `provider_id` / `payor_code` |
-| Token validation | API (PyJWT + JWKS), defence in depth | API Gateway JWT authoriser **and** the same in-code validation |
+| Token validation | API (PyJWT + JWKS), defence in depth | API Gateway Cognito authoriser **and** the same in-code validation |
 | Key rotation | Tested: refresh on unknown kid, 30 s cooldown, 5 min cache (F-019) | Cognito-managed keys; same client-side behaviour |
 | Secrets | `.env` + rendered file (F-021) | AWS Secrets Manager (SCP-denied here) |
 | Transport | HTTP on localhost (dev mode, F-020) | TLS everywhere |
@@ -292,7 +292,7 @@ flowchart LR
 | anything else | — | — | 404 |
 
 **AWS mapping:** CRS ≈ AWS WAF managed rule groups (`AWSManagedRulesCommonRuleSet`, `SQLiRuleSet`, `KnownBadInputsRuleSet`) + rate-based rule;
-APISIX routes/scopes ≈ API Gateway HTTP API routes with a JWT authoriser and `authorizationScopes`; per-client throttling ≈ usage plans (F-028).
+APISIX routes/scopes ≈ API Gateway REST API methods with a Cognito authoriser and OAuth scopes; per-client throttling ≈ usage plans with an API key per client (F-028).
 
 ## 7. AI security proxy (D-012, D-018, D-019)
 
