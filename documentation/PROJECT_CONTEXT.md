@@ -4,7 +4,7 @@
 **Purpose:** Savannah Informatics — Information Security Analyst technical assessment
 **Deadline:** 4 December 2026
 **Owner:** Project candidate (all technical decisions require owner approval)
-**Last updated:** 2026-12-01
+**Last updated:** 2026-12-04
 
 ---
 
@@ -76,7 +76,7 @@ PostgreSQL, Amazon Bedrock and Bedrock Guardrails, Amazon CloudWatch, AWS Secret
 | API gateway | Apache APISIX 3.20.0 (standalone, no etcd; OIDC + per-route scopes + rate limits) | Amazon API Gateway |
 | Identity | Keycloak 26.8.2 (dev mode), 4 confidential clients, OAuth 2.0 client credentials, RS256, 300 s tokens | Amazon Cognito (resource servers and scopes) |
 | AI | FastAPI AI proxy (no DB) + deterministic mock model; pattern-based guardrails (block injection/secrets, mask PII/PHI, output inspection) | Amazon Bedrock and Bedrock Guardrails |
-| SIEM | Wazuh (separate phase) | CloudWatch, GuardDuty, Security Hub |
+| SIEM | Wazuh 4.14.10 manager (local — demonstrated, D-022); Suricata as documented design with synthetic events | CloudWatch, GuardDuty, Security Hub |
 | Secrets | Git-ignored `.env` | AWS Secrets Manager |
 
 The full diagram is in [ARCHITECTURE.md](ARCHITECTURE.md).
